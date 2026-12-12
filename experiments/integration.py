@@ -119,18 +119,20 @@ def r_history(hist) -> np.ndarray:
 def train_one(train_mod, p, noise, lam_a, lam_d, steps, seed=0):
     res = train_mod.train(p, noise, lam_a, lam_d=lam_d, steps=steps, seed=seed, out=False)
     return {"r_final": np.asarray(res.r, dtype=float).reshape(-1).tolist(),
-            "r_history": r_history(res.history).tolist()}
+            "r_history": r_history(res.history).tolist(), "engine": res.config.get("method")}
 
 
-def sweep(train_mod, p, scales, lams, lam_d, steps) -> dict[str, np.ndarray]:
-    """Final r per noise scale, each of shape (len(lams), N), from A's train.sweep_lambda:
+def sweep(train_mod, p, scales, lams, lam_d, steps) -> tuple[dict, dict]:
+    """Final r per noise scale, each of shape (len(lams), N), and the engine
+    train.sweep_lambda chose per scale ("v1" or "v2"), from A's train.sweep_lambda:
     one jitted trainer vmapped over lam_a. A builds the noise as NoiseParams().scaled(s)
     (s = 0 -> NoiseParams.none()), the same noise get_backend("a") gives. Results are
     kept in results/<problem>.json, so sweep_lambda's own JSON is not written."""
     res = train_mod.sweep_lambda(p, scales=tuple(scales), lam_as=np.asarray(lams), lam_d=lam_d,
                                  steps=steps, out=False)
-    return {str(float(s)): np.asarray(res["runs"][str(float(s))]["r"], dtype=float).reshape(len(lams), -1)
-            for s in scales}
+    runs = {str(float(s)): res["runs"][str(float(s))] for s in scales}
+    return ({k: np.asarray(v["r"], dtype=float).reshape(len(lams), -1) for k, v in runs.items()},
+            {k: v.get("method") for k, v in runs.items()})
 
 
 def mismatch_report(lams, r_final, table, flips, lam_d) -> list[dict]:
@@ -298,12 +300,14 @@ def main():
 
         sweeps, mismatches = {}, {}
         t0 = time.time()
-        r_by_scale = sweep(train_mod, p, NOISE_SCALES, SWEEP_LAMS, args.lam_d, steps)
-        print("sweep: %d noise scales x %d lam_a via train.sweep_lambda (%.1fs)"
-              % (len(NOISE_SCALES), len(SWEEP_LAMS), time.time() - t0))
+        r_by_scale, engines = sweep(train_mod, p, NOISE_SCALES, SWEEP_LAMS, args.lam_d, steps)
+        sweep_seconds = time.time() - t0
+        print("sweep: %d noise scales x %d lam_a via train.sweep_lambda, engine %s (%.1fs)"
+              % (len(NOISE_SCALES), len(SWEEP_LAMS), sorted(set(engines.values())), sweep_seconds))
         for s in NOISE_SCALES:
             r_final = r_by_scale[str(s)]
             sweeps[str(s)] = {"r_final": r_final.tolist(), "method": "train.sweep_lambda",
+                              "engine": engines[str(s)], "sweep_seconds": sweep_seconds,
                               "rounded": [E.round_decisions(r) for r in r_final]}
             mismatches[str(s)] = mismatch_report(SWEEP_LAMS, r_final, tables[str(s)], flips[str(s)], args.lam_d)
             print("sweep s=%g: %d mismatches with brute force, %d outside the band"

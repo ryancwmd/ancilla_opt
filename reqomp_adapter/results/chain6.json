@@ -1,0 +1,108 @@
+{
+ "problem": "chain6",
+ "source": "Reqomp (eth-sri/Reqomp) via reqomp_adapter/run_reqomp.py",
+ "versions": {
+  "qiskit": {
+   "qiskit-terra": "0.22.0",
+   "qiskit-aer": "0.11.0",
+   "qiskit-ibmq-provider": "0.19.2",
+   "qiskit": "0.39.0"
+  },
+  "python": "3.10.22",
+  "reqomp_path": "reqomp_adapter\\vendor\\Reqomp\\reqomp"
+ },
+ "backend": "A: sim.run_discrete",
+ "noise": {
+  "p1": 0.001,
+  "p2": 0.01,
+  "p3": null,
+  "t_layer_us": 3.0,
+  "T1_us": 200.0,
+  "T2_us": 150.0,
+  "source": "defaults x1"
+ },
+ "rccx_scored_as": "ccx",
+ "runs": [
+  {
+   "budget": 1,
+   "qubits": 7,
+   "peak_ancillas": 2,
+   "depth": 23,
+   "two_qubit_equiv": 99,
+   "two_qubit_equiv_native": 75,
+   "gate_counts": {
+    "rccx": 8,
+    "cx": 9,
+    "ccx": 7
+   },
+   "n_gates": 24,
+   "reqomp_seconds": 0.00856924057006836,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.428808206610533,
+   "fidelity_1.0": 0.19891495827691935,
+   "fidelity_2.0": 0.061020894406145554
+  },
+  {
+   "budget": 2,
+   "qubits": 7,
+   "peak_ancillas": 2,
+   "depth": 23,
+   "two_qubit_equiv": 99,
+   "two_qubit_equiv_native": 75,
+   "gate_counts": {
+    "rccx": 8,
+    "cx": 9,
+    "ccx": 7
+   },
+   "n_gates": 24,
+   "reqomp_seconds": 0.010111331939697266,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.428808206610533,
+   "fidelity_1.0": 0.19891495827691935,
+   "fidelity_2.0": 0.061020894406145554
+  },
+  {
+   "budget": 3,
+   "qubits": 7,
+   "peak_ancillas": 2,
+   "depth": 23,
+   "two_qubit_equiv": 99,
+   "two_qubit_equiv_native": 75,
+   "gate_counts": {
+    "rccx": 8,
+    "cx": 9,
+    "ccx": 7
+   },
+   "n_gates": 24,
+   "reqomp_seconds": 0.009589195251464844,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.428808206610533,
+   "fidelity_1.0": 0.19891495827691935,
+   "fidelity_2.0": 0.061020894406145554
+  },
+  {
+   "budget": 4,
+   "qubits": 7,
+   "peak_ancillas": 2,
+   "depth": 23,
+   "two_qubit_equiv": 99,
+   "two_qubit_equiv_native": 75,
+   "gate_counts": {
+    "rccx": 8,
+    "cx": 9,
+    "ccx": 7
+   },
+   "n_gates": 24,
+   "reqomp_seconds": 0.009111642837524414,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.428808206610533,
+   "fidelity_1.0": 0.19891495827691935,
+   "fidelity_2.0": 0.061020894406145554
+  }
+ ],
+ "failed": []
+}

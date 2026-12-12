@@ -1,0 +1,5552 @@
+{
+ "config": {
+  "script": "experiments/sensitivity.py",
+  "quick": false,
+  "steps": 300,
+  "lam_ds": [
+   0.0,
+   0.005,
+   0.01,
+   0.02,
+   0.05
+  ],
+  "lams": [
+   0.01,
+   0.011853758165593082,
+   0.01405115826483646,
+   0.016655903201784592,
+   0.019743504858348197,
+   0.023403473193207163,
+   0.02774191114672182,
+   0.03288459057846113,
+   0.03898059840916188,
+   0.04620665866923074,
+   0.05477225575051662,
+   0.06492570738506387,
+   0.0769613634072608,
+   0.09122813899239939,
+   0.10813962975130148,
+   0.1281861019188702,
+   0.15194870523363546,
+   0.18011632054145027,
+   0.2135055305374796,
+   0.2530842926007932,
+   0.29999999999999993
+  ],
+  "budgets": [
+   0.5,
+   1.5,
+   2.5,
+   3.5
+  ],
+  "budget_lams": [
+   0.3,
+   1.0
+  ],
+  "kappa": 10.0,
+  "backend": "A: sim.run_discrete",
+  "noise": {
+   "p1": 0.001,
+   "p2": 0.01,
+   "p3": null,
+   "t_layer_us": 3.0,
+   "T1_us": 200.0,
+   "T2_us": 150.0,
+   "source": "defaults x1"
+  },
+  "git": "afccdbb"
+ },
+ "benchmarks": {
+  "toy": {
+   "N": 1,
+   "lam_d": {
+    "0.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.0,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.01,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.02,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.04,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "0.5": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.04914484516399087,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.05914484516399088,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.06914484516399089,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.08914484516399085,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.14914484516399085,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "1.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.06843250570135395,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.07843250570135396,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.08843250570135397,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.10843250570135399,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.16843250570135393,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "2.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.06785890485421853,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.07785890485421854,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.08785890485421854,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.10785890485421856,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1678589048542185,
+        "from": [
+         0
+        ],
+        "to": [
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    }
+   },
+   "budget": {
+    "0.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     }
+    ],
+    "1.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.4745262755061272,
+      "brute_force_F": 0.4745262755061272
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.4745262755061272,
+      "brute_force_F": 0.4745262755061272
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.5429587812074812,
+      "brute_force_F": 0.5429587812074812
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.5429587812074812,
+      "brute_force_F": 0.5429587812074812
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.4745262755061272,
+      "brute_force_F": 0.4745262755061272
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1
+      ],
+      "brute_force_d": [
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.4745262755061272,
+      "brute_force_F": 0.4745262755061272
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.5429587812074812,
+      "brute_force_F": 0.5429587812074812
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0
+      ],
+      "brute_force_d": [
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.5429587812074812,
+      "brute_force_F": 0.5429587812074812
+     }
+    ]
+   }
+  },
+  "bench2": {
+   "N": 2,
+   "lam_d": {
+    "0.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.0,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.03,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.06,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.12,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.30000000000000004,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "0.5": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.12504981347350552,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.15504981347350555,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.18504981347350546,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.24504981347350552,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.42504981347350557,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "1.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1414574702907372,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1714574702907372,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.20145747029073724,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2614574702907372,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.44145747029073723,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "2.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.09507563936683006,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.12507563936683008,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1550756393668301,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.21507563936683016,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.3950756393668301,
+        "from": [
+         0,
+         0
+        ],
+        "to": [
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    }
+   },
+   "budget": {
+    "0.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.9999999999999983,
+      "brute_force_F": 0.9999999999999983
+     }
+    ],
+    "1.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.2843233206638418,
+      "brute_force_F": 0.2843233206638418
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.051457470290737106,
+      "trained_peak": 1,
+      "brute_force_peak": 2,
+      "trained_F": 0.2843233206638418,
+      "brute_force_F": 0.42578079095457905
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.42578079095457905,
+      "brute_force_F": 0.42578079095457905
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.42578079095457905,
+      "brute_force_F": 0.42578079095457905
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.2843233206638418,
+      "brute_force_F": 0.2843233206638418
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1
+      ],
+      "brute_force_d": [
+       1,
+       1
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.2843233206638418,
+      "brute_force_F": 0.2843233206638418
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.42578079095457905,
+      "brute_force_F": 0.42578079095457905
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.42578079095457905,
+      "brute_force_F": 0.42578079095457905
+     }
+    ]
+   }
+  },
+  "chain6": {
+   "N": 6,
+   "lam_d": {
+    "0.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.0,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.04,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.08,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.16,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.4,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "0.5": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.10331360591315253,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.14331360591315256,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1833136059131525,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.26331360591315256,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.5033136059131527,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "1.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.08078580599588492,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.12078580599588495,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.16078580599588488,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.24078580599588484,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.48078580599588505,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "2.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.026216920501641483,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.06621692050164141,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.10621692050164144,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.18621692050164151,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.4262169205016415,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    }
+   },
+   "budget": {
+    "0.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     }
+    ],
+    "1.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.14155722787717132,
+      "brute_force_F": 0.14155722787717132
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.010785805995884856,
+      "trained_peak": 1,
+      "brute_force_peak": 2,
+      "trained_F": 0.14155722787717132,
+      "brute_force_F": 0.2223430338730562
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.2223430338730562,
+      "brute_force_F": 0.2223430338730562
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.2223430338730562,
+      "brute_force_F": 0.2223430338730562
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.14155722787717132,
+      "brute_force_F": 0.14155722787717132
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.14155722787717132,
+      "brute_force_F": 0.14155722787717132
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.2223430338730562,
+      "brute_force_F": 0.2223430338730562
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.2223430338730562,
+      "brute_force_F": 0.2223430338730562
+     }
+    ]
+   }
+  },
+  "chain10": {
+   "N": 10,
+   "lam_d": {
+    "0.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.0,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.07,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.14,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.28,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.7000000000000001,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "0.5": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1158559952098891,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.18585599520988916,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2558559952098891,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.3958559952098891,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.815855995209889,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "1.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.05566055809639636,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.12566055809639642,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1956605580963965,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.3356605580963964,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.7556605580963965,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "2.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.004853294924469953,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         1
+        ]
+       }
+      ],
+      "optimal_fraction": 0.5714285714285714
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.07530624503774763,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1453062450377477,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2853062450377476,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.7053062450377477,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    }
+   },
+   "budget": {
+    "0.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     }
+    ],
+    "1.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.055685731993822006,
+      "brute_force_F": 0.055685731993822006
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.04566055809639624,
+      "trained_peak": 1,
+      "brute_force_peak": 2,
+      "trained_F": 0.055685731993822006,
+      "brute_force_F": 0.11134629009021839
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.11134629009021839,
+      "brute_force_F": 0.11134629009021839
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.11134629009021839,
+      "brute_force_F": 0.11134629009021839
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.055685731993822006,
+      "brute_force_F": 0.055685731993822006
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 1,
+      "brute_force_peak": 1,
+      "trained_F": 0.055685731993822006,
+      "brute_force_F": 0.055685731993822006
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.11134629009021839,
+      "brute_force_F": 0.11134629009021839
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.11134629009021839,
+      "brute_force_F": 0.11134629009021839
+     }
+    ]
+   }
+  },
+  "overlap8": {
+   "N": 8,
+   "lam_d": {
+    "0.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.0,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.045,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.42857142857142855
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.09,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.6190476190476191
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.18,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.8095238095238095
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.45,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "0.5": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.11903779240980084,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.16403779240980088,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2090377924098008,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2990377924098008,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.5690377924098008,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "1.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.09370751118513498,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.13870751118513502,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.18370751118513495,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2737075111851349,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.5437075111851349,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "2.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.03183477918230093,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.07683477918230097,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1218347791823009,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.21183477918230098,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.481834779182301,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    }
+   },
+   "budget": {
+    "0.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.020000000000000018,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.01999999999999999,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.10999999999999999,
+      "trained_peak": 3,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.020000000000000018,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.020000000000000018,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.4600000000000001,
+      "trained_peak": 3,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     }
+    ],
+    "1.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.1447902993581802,
+      "brute_force_F": 0.1447902993581802
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.1447902993581802,
+      "brute_force_F": 0.1447902993581802
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.2384978105433152,
+      "brute_force_F": 0.2384978105433152
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.2384978105433152,
+      "brute_force_F": 0.2384978105433152
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.03614630126126084,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.1286439980969193,
+      "brute_force_F": 0.1447902993581802
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       1,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.03614630126126106,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.1286439980969193,
+      "brute_force_F": 0.1447902993581802
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       1,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.4241974117017049,
+      "trained_peak": 3,
+      "brute_force_peak": 2,
+      "trained_F": 0.18059288765647544,
+      "brute_force_F": 0.1447902993581802
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.2384978105433152,
+      "brute_force_F": 0.2384978105433152
+     }
+    ]
+   }
+  },
+  "overlap9": {
+   "N": 9,
+   "lam_d": {
+    "0.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.0,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         0,
+         1,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.04,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.38095238095238093
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.08,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.5714285714285714
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.16,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.7619047619047619
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.4,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "0.5": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1006215500201787,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.8571428571428571
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.14062155002017873,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.18062155002017866,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.2606215500201787,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9047619047619048
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.5006215500201786,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "1.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.07338470902351701,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.11338470902351705,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.15338470902351697,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.23338470902351693,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.4733847090235169,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    },
+    "2.0": {
+     "0.0": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.021960278875202466,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.005": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.06196027887520239,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.01": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.10196027887520243,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     },
+     "0.02": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.1819602788752025,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 0.9523809523809523
+     },
+     "0.05": {
+      "flip_thresholds": [
+       {
+        "lam_a": 0.4219602788752025,
+        "from": [
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0,
+         0
+        ],
+        "to": [
+         0,
+         1,
+         0,
+         1,
+         0,
+         0,
+         1,
+         0,
+         0
+        ]
+       }
+      ],
+      "optimal_fraction": 1.0
+     }
+    }
+   },
+   "budget": {
+    "0.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.020000000000000018,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.019999999999999962,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.11,
+      "trained_peak": 3,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.020000000000000018,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.020000000000000018,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.46,
+      "trained_peak": 3,
+      "brute_force_peak": 2,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.999999999999999,
+      "brute_force_F": 0.999999999999999
+     }
+    ],
+    "1.0": [
+     {
+      "lam_a": 0.3,
+      "budget": 0.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.12985361487146457,
+      "brute_force_F": 0.12985361487146457
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 1.5,
+      "trained_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.12985361487146457,
+      "brute_force_F": 0.12985361487146457
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.046075375750317726,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.17716294814466396,
+      "brute_force_F": 0.20323832389498162
+     },
+     {
+      "lam_a": 0.3,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.20323832389498162,
+      "brute_force_F": 0.20323832389498162
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 0.5,
+      "trained_d": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.032646392331423524,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.11720722254004136,
+      "brute_force_F": 0.12985361487146457
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 1.5,
+      "trained_d": [
+       1,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.03264639233142308,
+      "trained_peak": 2,
+      "brute_force_peak": 2,
+      "trained_F": 0.11720722254004136,
+      "brute_force_F": 0.12985361487146457
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 2.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       1,
+       0,
+       1,
+       0,
+       0,
+       1,
+       0,
+       0
+      ],
+      "optimal": false,
+      "excess_J": 0.43168859205349763,
+      "trained_peak": 3,
+      "brute_force_peak": 2,
+      "trained_F": 0.1581650228179671,
+      "brute_force_F": 0.12985361487146457
+     },
+     {
+      "lam_a": 1.0,
+      "budget": 3.5,
+      "trained_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "brute_force_d": [
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "optimal": true,
+      "excess_J": 0.0,
+      "trained_peak": 3,
+      "brute_force_peak": 3,
+      "trained_F": 0.20323832389498162,
+      "brute_force_F": 0.20323832389498162
+     }
+    ]
+   }
+  }
+ },
+ "seconds": 168.289715051651
+}

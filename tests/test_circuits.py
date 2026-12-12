@@ -321,3 +321,51 @@ def test_toy_reference_numbers(toy):
         for d, f in (((0,), fh), ((1,), ff)):
             F = np.real(psi.conj() @ circuits.reference_run_discrete(toy, d, noise) @ psi)
             assert abs(F - f) < 1e-3, (s, d, F)
+
+
+# --- parametric families (chain, overlap) ------------------------------------------
+
+@pytest.mark.parametrize("name", circuits.NEW_BENCHMARKS)
+def test_family_benchmark_is_valid_and_saved(name, tmp_path):
+    import evaluate as E
+    p = circuits.BENCHMARKS[name]()
+    P.validate(p)
+    assert p.n_qubits <= circuits.MAX_QUBITS
+    assert 4 <= len(p.decisions) <= 10
+    assert all(d.extra_depth >= 0 and d.extra_2q == 12 for d in p.decisions)
+    assert E.fill_costs(p) == p
+    P.to_json(p, tmp_path / "p.json")
+    assert P.from_json(tmp_path / "p.json") == p
+    saved = ROOT / "results" / "problems" / ("%s.json" % name)
+    assert P.from_json(saved) == p
+
+
+@pytest.mark.parametrize("name", circuits.NEW_BENCHMARKS)
+def test_family_schedules_are_noiseless_exact(name):
+    p = circuits.BENCHMARKS[name]()
+    psi = np.array(p.target_state)
+    rng = np.random.default_rng(0)
+    for d in [(0,) * len(p.decisions), (1,) * len(p.decisions)] + \
+            [tuple(rng.integers(0, 2, len(p.decisions))) for _ in range(6)]:
+        phi = circuits.reference_state(p, d, physical=True)
+        assert abs(abs(np.vdot(psi, phi)) ** 2 - 1) < TOL
+
+
+def test_chain_gaps_never_overlap_and_only_scratch_gaps_lower_the_peak():
+    import evaluate as E
+    p = circuits.chain10()
+    for a, b in zip(p.decisions, p.decisions[1:]):
+        assert a.recompute_before <= b.free_after
+    pattern = circuits.chain_pattern(10)
+    scratch = tuple(int(k == "S") for k in pattern)
+    assert E.peak_ancillas(p, (0,) * 10) == 2
+    assert E.peak_ancillas(p, scratch) == 1
+    assert E.peak_ancillas(p, tuple(1 - x for x in scratch)) == 2
+
+
+def test_overlap_blocks_and_patterns():
+    assert circuits.overlap_blocks(8) == "YZY"
+    assert circuits.overlap8().name == "overlap8"
+    assert circuits.chain_pattern(4) == ["S", "I2", "S", "I1"]
+    p = circuits.overlap8()
+    assert sorted({d.ancilla for d in p.decisions}) == [5, 6]

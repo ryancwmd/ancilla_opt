@@ -120,10 +120,12 @@ def _jsonable(x):
     return x
 
 
-def write_json(name: str, obj) -> pathlib.Path:
+def write_json(name: str, obj, indent: int | None = 1) -> pathlib.Path:
+    """results/<name>.json; indent=None writes it compactly, for large tables."""
     RESULTS.mkdir(exist_ok=True)
     path = RESULTS / ("%s.json" % name)
-    path.write_text(json.dumps(_jsonable(obj), indent=1))
+    seps = (",", ":") if indent is None else None
+    path.write_text(json.dumps(_jsonable(obj), indent=indent, separators=seps))
     return path
 
 

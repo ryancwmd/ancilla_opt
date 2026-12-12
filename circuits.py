@@ -291,4 +291,155 @@ def bench2() -> Problem:
     return p
 
 
-BENCHMARKS = {"toy": toy, "bench2": bench2}
+MAX_QUBITS = 12
+SCRATCH_PAIRS = ((1, 2), (0, 2), (0, 1))
+
+
+def _finish(name: str, n_qubits: int, gates, names) -> Problem:
+    """Problem from a hold-everything gate list via the value-index analysis,
+    with prep = h on the controls, target state and decision costs filled."""
+    from evaluate import fill_costs
+    from reqomp_adapter.analyze import analyze
+    if n_qubits > MAX_QUBITS:
+        raise ValueError("%s needs %d qubits; the density-matrix limit is %d" % (name, n_qubits, MAX_QUBITS))
+    prep = tuple(("h", (q,)) for q in (0, 1, 2))
+    p = fill_costs(fill_target(analyze(name, n_qubits, gates, prep, names)))
+    validate(p)
+    return p
+
+
+def _scratch_block(pair, s, t):
+    """Compute a scratch value s = AND of a control pair, use it on t, uncompute it."""
+    return [("ccx", (*pair, s)), ("cx", (s, t)), ("ccx", (*pair, s))]
+
+
+def _idle_block(length, t):
+    return [("cx", (j % 3, t)) for j in range(length)]
+
+
+def chain(pattern, name: str | None = None) -> Problem:
+    """Chain family: one long-lived ancilla A = c0 AND c1 used len(pattern) + 1
+    times, so its gaps never overlap. Gap k holds `pattern[k]`: "S" one scratch
+    ancilla (live count 2 while A is held), "I<L>" L data-only gates (live
+    count 1). The peak drops from 2 to 1 only if every "S" gap is freed.
+
+    Qubits: 0-2 controls c0..c2 (h prep), 3-4 targets t0, t1, 5 = A, then one
+    qubit per scratch ancilla."""
+    pattern = list(pattern)
+    n = 6 + pattern.count("S")
+    A = 5
+    names = {A: "A"}
+    gates = [("ccx", (0, 1, A))]
+    nxt = 6
+    for k in range(len(pattern) + 1):
+        gates.append(("ccx", (A, 2, 3 + k % 2)))
+        if k == len(pattern):
+            break
+        kind, t = pattern[k], 3 + (k + 1) % 2
+        if kind == "S":
+            names[nxt] = "s%d" % (nxt - 6)
+            gates += _scratch_block(SCRATCH_PAIRS[k % 3], nxt, t)
+            nxt += 1
+        elif kind.startswith("I"):
+            gates += _idle_block(int(kind[1:]), t)
+        else:
+            raise ValueError("unknown gap kind %r" % (kind,))
+    gates.append(("ccx", (0, 1, A)))
+    return _finish(name or "chain%d" % len(pattern), n, gates, names)
+
+
+def chain_pattern(n_decisions: int, max_scratch: int = MAX_QUBITS - 6) -> list:
+    """Default chain pattern: a scratch gap at every even k while scratch
+    qubits last, data-only gaps of 1-3 gates elsewhere."""
+    out, used = [], 0
+    for k in range(n_decisions):
+        if k % 2 == 0 and used < max_scratch:
+            out.append("S")
+            used += 1
+        else:
+            out.append("I%d" % (1 + k % 3))
+    return out
+
+
+def overlap(blocks, name: str | None = None) -> Problem:
+    """Overlap family: two long-lived ancillas A = c0 AND c1 and B = c1 AND c2,
+    with a joint use ccx(A, B, t) closing every block, so gaps overlap within a
+    block and never across one. Blocks:
+      "Z": scratch; both gaps span it (group of 2)
+      "Y": scratch, use of A, one data gate (group of 3)
+      "X": data gate, use of A, scratch, use of B, data gate (group of 4)
+      "I": two data gates (group of 2, nothing to gain from freeing)
+    Freeing A or B where a scratch ancilla lives lowers the live count there
+    from 3 to 2.
+
+    Qubits: 0-2 controls (h prep), 3-4 targets, 5 = A, 6 = B, then scratch."""
+    blocks = list(blocks)
+    n = 7 + sum(b in "ZYX" for b in blocks)
+    A, B = 5, 6
+    names = {A: "A", B: "B"}
+    gates = [("ccx", (0, 1, A)), ("ccx", (1, 2, B)), ("ccx", (A, B, 3))]
+    nxt = 7
+    for k, b in enumerate(blocks):
+        t, u = 3 + (k + 1) % 2, 3 + k % 2
+
+        def scratch():
+            nonlocal nxt
+            names[nxt] = "s%d" % (nxt - 7)
+            blk = _scratch_block((0, 2), nxt, t)
+            nxt += 1
+            return blk
+
+        if b == "Z":
+            gates += scratch()
+        elif b == "Y":
+            gates += scratch() + [("ccx", (A, 2, u))] + _idle_block(1, t)
+        elif b == "X":
+            gates += (_idle_block(1, t) + [("ccx", (A, 2, u))] + scratch() + [("ccx", (B, 0, u))]
+                      + _idle_block(1, t))
+        elif b == "I":
+            gates += _idle_block(2, t)
+        else:
+            raise ValueError("unknown block %r" % (b,))
+        gates.append(("ccx", (A, B, u)))
+    gates += [("ccx", (1, 2, B)), ("ccx", (0, 1, A))]
+    return _finish(name or "overlap%s" % "".join(blocks), n, gates, names)
+
+
+def overlap_blocks(n_decisions: int, max_scratch: int = MAX_QUBITS - 7) -> str:
+    """Default overlap blocks: alternate Y and Z while scratch qubits last, then
+    I, stopping at the first block that reaches n_decisions decisions or more.
+    A Z block merges with the Y after it into one v2 group of 5 decisions."""
+    sizes = {"Z": 2, "Y": 3, "I": 2}
+    out, total, used = "", 0, 0
+    while total < n_decisions:
+        b = "YZ"[len(out) % 2] if used < max_scratch else "I"
+        used += b != "I"
+        out += b
+        total += sizes[b]
+    return out
+
+
+def chain6() -> Problem:
+    """Chain with 6 non-overlapping gaps: 3 scratch gaps, 3 data-only gaps."""
+    return chain(chain_pattern(6), "chain6")
+
+
+def chain10() -> Problem:
+    """Chain with 10 non-overlapping gaps: 5 scratch gaps, 5 data-only gaps."""
+    return chain(chain_pattern(10), "chain10")
+
+
+def overlap8() -> Problem:
+    """Overlap family with blocks Y, Z, Y: v2 groups of 3 and 5 overlapping decisions."""
+    return overlap("YZY", "overlap8")
+
+
+def overlap9() -> Problem:
+    """Overlap family with blocks Z, Y, X: v2 groups of 5 and 4 decisions; the X block
+    swaps A and B under greedy reassignment, so its group is layout-extended."""
+    return overlap("ZYX", "overlap9")
+
+
+BENCHMARKS = {"toy": toy, "bench2": bench2, "chain6": chain6, "chain10": chain10, "overlap8": overlap8,
+              "overlap9": overlap9}
+NEW_BENCHMARKS = ("chain6", "chain10", "overlap8", "overlap9")

@@ -2,7 +2,8 @@
 
     uv run python experiments/benchmarks.py [--backend auto|a|reference] [--lam-d 0.01]
 
-Writes results/benchmarks.json and results/benchmarks.md, and each benchmark
+Writes results/benchmarks.json (compact; each 2^N schedule table stored as
+{"columns", "rows"}, read back with table_rows) and results/benchmarks.md, and each benchmark
 Problem (with fill_costs applied) to results/problems/<name>.json for A and C.
 """
 from __future__ import annotations
@@ -16,6 +17,28 @@ from common import (NOISE_SCALES, RESULTS, circuits, get_backend, git_rev, md_ta
 import baselines as B
 import evaluate as E
 import problem as P
+
+MAX_LISTED_DECISIONS = 3
+
+
+def table_columns(table: list[dict]) -> dict:
+    """A schedule table as {"columns": [field, ...], "rows": [[value, ...], ...]}."""
+    cols = list(table[0])
+    return {"columns": cols, "rows": [[row[c] for c in cols] for row in table]}
+
+
+def table_rows(stored: dict) -> list[dict]:
+    """Inverse of table_columns: one dict per schedule, as baselines.schedule_table gives."""
+    return [dict(zip(stored["columns"], row)) for row in stored["rows"]]
+
+
+def compact(res: dict) -> dict:
+    """res with every schedule table in table_columns form, as stored in results/benchmarks.json."""
+    out = dict(res, benchmarks={})
+    for name, rec in res["benchmarks"].items():
+        out["benchmarks"][name] = dict(rec, scales={s: dict(sc, table=table_columns(sc["table"]))
+                                                    for s, sc in rec["scales"].items()})
+    return out
 
 
 def run(backend: str, lam_d: float) -> dict:
@@ -55,9 +78,14 @@ def to_markdown(res: dict) -> str:
         txt.append("\n## %s (%d qubits, decisions %s, extra_depth %s, extra_2q %s)\n\n"
                    % (name, rec["n_qubits"], rec["decisions"], rec["extra_depth"], rec["extra_2q"]))
         first = rec["scales"][scales[0]]
+        shown = first["table"]
+        if len(rec["decisions"]) > MAX_LISTED_DECISIONS:
+            keep = {(1,) * len(rec["decisions"])} | {tuple(f["to"]) for s in scales
+                                                       for f in rec["scales"][s]["flip_thresholds"]}
+            shown = [row for row in first["table"] if tuple(row["d"]) in keep]
         rows = []
         for label, r0 in [("no reuse", first["no_reuse"]), ("hold, reassigned", first["hold_all_reassigned"])] + \
-                [("d = %s" % "".join(map(str, row["d"])), row) for row in first["table"]]:
+                [("d = %s" % "".join(map(str, row["d"])), row) for row in shown]:
             key = "no_reuse" if label == "no reuse" else "hold_all_reassigned" if label.startswith("hold") else None
             fids = []
             for s in scales:
@@ -68,6 +96,9 @@ def to_markdown(res: dict) -> str:
                          r0["two_qubit_equiv"]] + fids)
         txt.append(md_table(["schedule", "peak ancillas", "physical qubits", "depth (layers)", "2q-equiv"]
                             + ["F (s=%s)" % s for s in scales], rows))
+        if len(rec["decisions"]) > MAX_LISTED_DECISIONS:
+            txt.append("\nRows: baselines, all-free, and every brute-force argmin; the JSON has all %d schedules.\n"
+                       % 2 ** len(rec["decisions"]))
         txt.append("\nBrute-force flip thresholds in lam_a (J linear in lam_a):\n\n")
         for s in scales:
             fl = rec["scales"][s]["flip_thresholds"]
@@ -82,7 +113,7 @@ if __name__ == "__main__":
     ap.add_argument("--lam-d", type=float, default=0.01)
     args = ap.parse_args()
     res = run(args.backend, args.lam_d)
-    path = write_json("benchmarks", res)
+    path = write_json("benchmarks", compact(res), indent=None)
     md = to_markdown(res)
     (RESULTS / "benchmarks.md").write_text(md)
     print(md)

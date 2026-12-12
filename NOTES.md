@@ -227,3 +227,142 @@ s = 0.5 between 0.065 and 0.077; s = 1 and 2 between 0.077 and 0.091, consistent
 - **Progress report:** `website/build.py` fills `website/progress_source.html` from `results/*.json` (tables,
   flip-point check, match counts) and inlines the figures, writing the standalone `website/progress.html`.
   Rebuild after rerunning experiments: `uv run python website/build.py`.
+
+## [F] Final-report experiments (2026-12-11)
+
+**Built.**
+- **v2 gap-local `sim.simulate_mixture`** (`sim.plan`, `sim.GapLocal`; v1 stays as `simulate_mixture_exact` /
+  `sim.Exact`). Every gate gets a key (t, kind) with kind 0 = recompute before base gate t, 1 = base gate t,
+  2 = uncompute after it. Each decision's region runs from (free_after, 2) to (recompute_before, 0).
+  Overlapping regions merge into groups, and each group is enumerated jointly (2^g branches) and mixed at its end.
+  - **Layout fallback:** if a branch moves gates outside the region onto other physical qubits (greedy
+    reassignment, e.g. A and B swapping in an X block), the region grows over every differing key. That is the v1
+    fallback, applied locally.
+  - **Exact ASAP composition** (default, `barrier=False`): layering composes across a boundary when every
+    first-layer gate of the next item shares a qubit with the previous item's last layer, in every branch pair. On
+    failure, the region absorbs the neighbouring gate or merges with the next region, so v2 equals unbarriered v1
+    to 1e-15. `barrier=True` keeps minimal regions and equals v1 with layering barriers at the same boundaries.
+  - **Gradient:** an adjoint (Heisenberg-picture) pass. F is linear in each group's branch weights, so
+    dF/dr = Σ_k ∂w_k/∂r · Re⟨S_kᵀ(O_out), ρ_in⟩, with exact transposes of every channel. Each segment is jitted on
+    its own, so compile time grows linearly with circuit length.
+  - **Active space:** simulation runs only on data qubits plus `pool[:peak(hold-all)]`; unused ancilla qubits stay
+    in |0⟩. Training (`train.train_batch`) runs Adam in a Python loop over batched runs.
+  - **Engine choice:** `train`, `train_batch` and `sweep_lambda` default to `method="auto"`, and
+    `train.resolve_method` picks the cheaper engine by `train.method_costs`, in discrete-run equivalents:
+    - v1 = 2^N (unavailable for N > 12);
+    - v2 = 0.4 × steps × runs × branches per evaluation (`sim.plan`), where 0.4 is the measured cost of one branch
+      step relative to one discrete run (0.27-0.41 on the chain family in `results/scaling.json`).
+    - Result: toy, bench2 and the integration sweeps (21 runs per batch) use v1; a single run on chain12 or
+      larger uses v2.
+    - `method="v1"` / `"v2"` override it, and `scaling.py`, `robustness.py` and `sensitivity.py` set the engine
+      explicitly. The chosen engine is recorded in `TrainResult.config["method"]`, in each sweep scale's
+      `"method"`, and in `results/<p>.json` as `"engine"`.
+  - **Measured:** the gradient matches finite differences to 1e-6 and `jax.grad` to 1e-10.
+  - **Rerun `integration.py`:** toy and bench2 each have 0 mismatches at 84/84 sweep points, both with v2 forced
+    and with `auto` (which picks v1). Flips are unchanged: toy 0.0200/0.0691/0.0884/0.0879, bench2
+    0.0600/0.1850/0.2015/0.1551.
+  - Integration wall time with `auto` is 3.1 s for toy and 4.9 s for bench2, against 9.8 and 16.9 min with v2
+    forced. The sweep alone takes 0.3 and 0.4 s, because v1 reuses the schedule fidelities cached by the
+    brute-force tables.
+- **`reqomp_adapter/analyze.py`**: a stdlib value-index analysis that turns a Gate list into a Problem.
+  **It is a simplified stand-in, not Reqomp:**
+  - It tracks a value per qubit, takes each ancilla's compute gates and their exact inverse, and offers a gap
+    between consecutive uses when nothing touches the ancilla in between.
+  - Rule 4: a compute-gate control is not targeted before the recompute.
+  - A compute control that is itself an ancilla must stay live across the gap.
+  - It reproduces `circuits.toy()` and `circuits.bench2()` exactly, Decisions included.
+- **Parametric benchmarks** (`circuits.chain(pattern)`, `circuits.overlap(blocks)`; `analyze` derives the
+  Decisions; `fill_costs` applied; targets computed; saved to `results/problems/<name>.json` by
+  `experiments/benchmarks.py`). Each is on ≤ 12 qubits.
+  - **chain6** (9 qubits, N = 6) and **chain10** (11 qubits, N = 10) are mostly non-overlapping, with v2 groups
+    of at most 2. Scratch gaps lower the peak from 2 to 1; data-only gaps add depth only.
+  - **overlap8** (blocks YZY, 10 qubits, N = 8) has groups of 3 and 5.
+  - **overlap9** (ZYX, 10 qubits, N = 9) has groups of 5 and 4; its X block swaps A and B under greedy
+    reassignment, so the group is layout-extended.
+  - In both overlap benchmarks the peak goes from 3 to 2.
+- **Experiment scripts:** `experiments/scaling.py`, `robustness.py` and `sensitivity.py`. Each has `--quick`
+  (about 15 s, run end to end in `tests/test_experiments.py`) and `--out`.
+- **Reqomp (C1, C2):** commit fd2256e, Python 3.10.22, qiskit 0.39.0; setup is in `reqomp_adapter/README.md`.
+  - `run_reqomp.py` (Reqomp venv) removes each ancilla's final uncompute, calls `uncompute(B)` for every budget
+    and converts the result to our Gate format.
+  - `score.py` (main env) scores rccx as ccx and simulates with our noise. Every Reqomp circuit reaches our target
+    noiselessly (F = 1).
+
+**Headline numbers.**
+- **Robustness** (21 λa × 4 noise scales × 9 starts per benchmark; then a 3 × 3 × 3 grid over the β schedule, lr
+  and steps):
+
+  | benchmark | optimal, all starts | optimal from z0 = 0 |
+  | --- | --- | --- |
+  | toy | 1.000 | 1.000 |
+  | bench2 | 0.997 | 1.000 |
+  | chain6 | 0.988 | 0.988 |
+  | chain10 | 0.989 | 0.976 |
+  | overlap8 | 0.938 | 0.881 |
+  | overlap9 | 0.927 | 0.869 |
+
+  - Excess J when not optimal: mean 0.002-0.049, max 0.123.
+  - The v2 spot check matches v1's r to 1e-15 on every benchmark.
+  - 49 non-optimal runs fall outside the ±15% band, all on overlap8/9.
+    - **48 are noiseless (s = 0).** 42 of them start from z0 = 0, all +2 or all -2; 6 start from a seeded or the
+      alternating start. Two decisions that lower the peak by the same amount (alternative gaps) stay tied at
+      r ≈ 0.48 and both round to 0, while brute force frees exactly one. Noise makes the two gaps' fidelities
+      differ, which breaks the tie; random starts mostly break it too.
+    - **One is noisy:** overlap9, s = 2, seed2, λa = 0.3, excess J 0.0236. Decision 2 ends undecided at r = 0.53
+      and rounds up, freeing one gap more than brute force's 010100100.
+  - Hyperparameters move the optimal fraction only between 0.933 and 0.958. β 5 → 50 does best, and more steps
+    help slightly.
+- **Sensitivity.**
+  - Each brute-force flip threshold moves linearly with λd. The slope equals the extra depth of the flipped
+    schedule, e.g. toy 2 layers (0.02 per 0.01) and chain10 14 layers.
+  - Trained-and-rounded runs stay optimal on ≥ 0.95 of the sweep except at noiseless overlap8/9 with λd > 0
+    (0.38-0.81), which is the tie above.
+  - Budget mode: the trained schedule is optimal for J_B in 74 of 96 runs. Misses:
+    - B = 1.5 at s = 1, λa = 0.3 on bench2/chain6/chain10, where brute force accepts the soft-budget overshoot
+      (peak 2) rather than pay the fidelity loss (excess J 0.01-0.05);
+    - the noiseless overlap tie.
+- **Reqomp vs our schedules** (s = 1, all budgets):
+  - Reqomp's output does not change with the budget on bench2 and the new benchmarks. Its hierarchical strategy
+    reports "dependencies too complex" and falls back to lazy uncomputation.
+  - On toy, budget 1 gives 7 qubits, depth 7, F 0.561, against our d = 1 at 7 qubits, depth 9, F 0.475.
+    Reqomp reorders commuting gates, which our fixed base order never does.
+  - On bench2, every budget gives 8 qubits, depth 10, F 0.407; our hold-all gives 9 qubits, F 0.426.
+  - On chain10, 8 qubits, F 0.101; on overlap8, 8 qubits, F 0.198.
+- **Scaling** (one 300-step run at s = 1, λa = 0.1, wall clock including compilation; 17 minutes in all):
+  - **Chain family:** v2 takes 10.4 s at N = 2, 29.9 s at N = 10, 33.6 s at N = 12 and 80.3 s at N = 20 (largest
+    group 2-3), roughly linear in N.
+  - v1 training and brute force double per decision: 14.7 s at N = 10, 70 s at N = 12. v2 overtakes them near
+    N = 11.
+  - **Overlap family:** v2 takes 54/70/396 s at N = 3/5/8. The groups have 3, 3 and 5 decisions, with 40 branches
+    per evaluation at N = 8, so cost follows the largest group, not N. At N = 8, v1 and brute force take 10 s.
+  - v2's rounded schedule equals brute force at every N where brute force ran (N <= 12).
+
+**Deviations.**
+- **ASAP layering is a global decision, so naive gap-local regions change the depth.** Barriered v2 moved
+  bench2's hold-all F from 0.426 to 0.374 and its flip from 0.20 to 0.15. The default is therefore the exact
+  sync-grown regions. `barrier=True` remains, and only adds layers.
+- **Robustness and sensitivity train with `sim.Exact` built from the brute-force table's own F_d.** Its loss
+  equals v2's to 1e-10, and the tables are needed anyway. The v2 spot check (3 λa, 60 steps, s = 1) confirms
+  identical trajectories.
+- `circuits.overlap8` uses blocks YZY instead of ZXZ. ZXZ is layout-extended into one 68-branch group, at about 2 s
+  per step. overlap9 still covers the layout-extension path.
+- `evaluate.fidelity` calls `simulator.fidelity(p, d, noise)` when the simulator offers it. `sim.run_discrete`
+  does, on the active qubits only.
+- `experiments/benchmarks.py` lists only the baselines and brute-force argmins for N > 3 in the markdown.
+  `results/benchmarks.json` keeps all 2^N rows: each table is stored as `{"columns", "rows"}`
+  (`benchmarks.table_columns` / `table_rows`) and the file is written without indentation, 1.8 MB instead of
+  12 MB. Nothing else reads it.
+- `problem.py` is unchanged.
+
+**What did not work.**
+- Whole-program jit of v2 training on a 68-branch group compiled for 532 s and ran for 357 s. That led to the
+  adjoint engine with per-segment jits.
+- A 16-dimensional size-2 tensor view for permutations made XLA CPU stall. A 2-D gather with a custom VJP is 2x
+  faster than a view flip plus select (measured).
+- **v2 per-step cost** is about layers × active qubits × batch. Idle noise needs one pass per idle qubit, because
+  the amplitude-damping jumps compose across qubits; this is 4.1 of the 6 ms per layer at B = 21, m = 7. As a
+  result, v1 (2^N fidelities, then free steps) is faster up to N ≈ 11 for one run, and for every N <= 12 in a
+  21-run sweep. `method="auto"` follows this, so integration is back to seconds.
+- **Reqomp on Windows** needed three fixes (`PYTHONUTF8=1`, `setuptools<70`, `windows-curses`) and ran on the
+  second install attempt. Its budget-independent lazy fallback limits the comparison: it shows one point per
+  benchmark, not a trade-off curve.

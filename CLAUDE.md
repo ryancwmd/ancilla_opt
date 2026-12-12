@@ -30,32 +30,47 @@ Checked values on the toy: logical layers 7 and 7, physical layers 7 and 9, and 
 
 ## Integration status (`main`)
 
-`agent-a` and `agent-b` are merged into `main` (checkpoint after A3 and B2/B3). `uv run pytest`: 115 passed.
-`agent-c` has not started. New work branches from `main`.
+`agent-a` and `agent-b` are merged into `main`; the final-report work (`[F]` in NOTES.md) adds v2, the parametric
+benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 176 passed (~4.5 min).
 
-- [x] A1–A3: `sim.py`, `noise.py`, `loss.py`, `train.py` (v1 exact mixture; v2 gap-local not built)
-- [x] B1–B3: `problem.py`, `circuits.py`, `evaluate.py`, `baselines.py`, `circuits.bench2()`, `experiments/benchmarks.py`
-- [x] I: `uv run python experiments/integration.py --problem <toy|bench2>` (toy ~10 s, bench2 ~50 s) writes
-  `figures/<p>_{training,lambda_sweep}.png`, `results/<p>_table.{md,json}` and `results/<p>.json`.
-  Trained-and-rounded r matches brute force at all 84 sweep points (4 noise scales × 21 λa) on both.
-- [ ] C1–C3: Reqomp. When C2 lands, rerun `integration.py`; it adds Reqomp rows to the table automatically.
-- [ ] Optional: v2 `simulate_mixture`, budget-mode figures.
+- [x] A1-A3: `sim.py`, `noise.py`, `loss.py`, `train.py`, with v2 gap-local `simulate_mixture`; training picks
+  v1 or v2 by cost (`method="auto"`)
+- [x] B1-B3: `problem.py`, `circuits.py`, `evaluate.py`, `baselines.py`, `circuits.bench2()`, `experiments/benchmarks.py`
+- [x] I: `uv run python experiments/integration.py --problem <toy|bench2>` (toy ~3 s, bench2 ~5 s)
+  writes `figures/<p>_{training,lambda_sweep}.png`, `results/<p>_table.{md,json}` and `results/<p>.json`.
+  Trained-and-rounded r matches brute force at all 84 sweep points on both; the table includes Reqomp rows.
+- [x] Benchmarks: `chain6`, `chain10`, `overlap8`, `overlap9` from `reqomp_adapter/analyze.py`, saved in
+  `results/problems/`.
+- [x] Experiments (each has `--quick`, tested in `tests/test_experiments.py`):
+  `experiments/scaling.py`, `robustness.py`, `sensitivity.py` write `results/<name>.{json,md}` and figures.
+- [x] C1-C2: Reqomp runs on every benchmark (`reqomp_adapter/README.md`); C3 acceptance via `analyze.py`.
 
 ## Module quick reference
 
-- **A**: `sim.run_discrete(p, d, noise)` (jitted; works for `ancillas=(), decisions=(), d=()`),
-  `sim.simulate_mixture(p, r, noise)` (= v1 `simulate_mixture_exact`), `sim.schedule_fidelities(p, noise)`,
-  `sim.fidelity`, `sim.target_vector`. `noise.NoiseParams` with `.none()`, `.scaled(s)`.
-  `train.train(p, noise, lam_a, lam_d=0.01, steps=300, ..., out=None)` → `TrainResult(z, r, history, config)`,
-  `history` a dict of per-step arrays (`r` is steps × N). Pass `out=False` to skip its JSON file.
-  `train.sweep_lambda(p, base_noise=NoiseParams(), scales=(0, .5, 1, 2), lam_as=..., out=None)` →
-  `{"runs": {"<s>": {"r": [[r_i] per λa], ...}}}`; noise per run is `base_noise.scaled(s)`.
-- **B**: `circuits.toy()` and `circuits.bench2()` give validated Problems with target states (A's tests use
-  them directly). `circuits.reference_state` / `reference_run_discrete` are numpy cross-checks.
-  `evaluate.evaluate(p, d, noise, simulator=sim.run_discrete)` gives exact metrics.
-  `baselines.brute_force(p, noise, lam_a, lam_d, simulator=sim.run_discrete)`; use `baselines.schedule_table`
-  with `baselines.flip_thresholds` for exact λa flip points.
-- **C**: the hand-written Problems are in `results/problems/{toy,bench2}.json` (`fill_costs` applied) for the
-  C3 acceptance check. `integration.py` reads `reqomp_adapter/results/<p>.json` as a list under `"runs"` with
-  `budget`, `qubits`, `depth`, `two_qubit_equiv`.
+- **A**: `sim.run_discrete(p, d, noise, barrier=False)` gives the full ρ, and `sim.discrete_fidelity` (also
+  `sim.run_discrete.fidelity`) gives F on the active qubits only (data plus `pool[:peak(hold-all)]`).
+  - `sim.soft_fidelity(p, noise, "v2"|"v1")` returns an engine with `value(r)` and `value_and_grad(r)` for a
+    batch r (B, N): `sim.GapLocal` (v2, adjoint gradient) or `sim.Exact` (v1, 2^N fidelities, N <= 12; pass
+    `fids=` to reuse a brute-force table).
+  - `sim.plan(p, barrier)` gives the v2 groups (`.summary()`). `sim.mixture_fidelity` and
+    `sim.simulate_mixture` are v2 and `jax.grad`-differentiable; `sim.simulate_mixture_exact` and
+    `sim.schedule_fidelities` are v1.
+  - `noise.NoiseParams` with `.none()`, `.scaled(s)`.
+  - `train.train(p, noise, lam_a, ..., method="auto", z0=None, init_std=0, out=None)` returns
+    `TrainResult(z, r, history, config)`. `config["method"]` records the engine used.
+  - `method="auto"` takes the cheaper engine by `train.method_costs(p, steps, runs)`: v1 costs 2^N; v2 costs
+    0.4 × steps × runs × branches per evaluation. Pass `"v1"` or `"v2"` to choose explicitly.
+  - `train.train_batch(p, noise, lam_as, z0s, ..., engine=None)` trains a batch of runs; a given engine is used
+    as is.
+  - `train.sweep_lambda(p, base_noise, scales, lam_as, method="auto")` returns `{"runs": {"<s>": {"r": ...}}}`.
+- **B**: `circuits.BENCHMARKS` maps names to Problem builders: toy, bench2, chain6, chain10, overlap8,
+  overlap9.
+  - `circuits.chain(pattern)` and `circuits.overlap(blocks)` build the parametric families (at most 12 qubits).
+  - `evaluate.evaluate(p, d, noise, simulator=sim.run_discrete)` gives exact metrics.
+  - `baselines.schedule_table` plus `baselines.flip_thresholds` give exact λa flip points.
+- **C**: `reqomp_adapter.analyze.analyze(name, n, gates, prep, names)` turns a gate list into a Problem
+  (simplified stand-in, not Reqomp).
+  - `reqomp_adapter/run_reqomp.py` runs in Reqomp's venv, and `reqomp_adapter/score.py` writes
+    `reqomp_adapter/results/<p>.json` (`runs` with `budget`, `qubits`, `depth`, `two_qubit_equiv`,
+    `fidelity_<s>`), which `integration.py` reads.
 - Noise objects are duck-typed in B's code: anything with `p1`, `p2`, `p3`, `t_layer_us`, `T1_us`, `T2_us`.
