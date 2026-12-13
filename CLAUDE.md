@@ -74,3 +74,12 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
     `reqomp_adapter/results/<p>.json` (`runs` with `budget`, `qubits`, `depth`, `two_qubit_equiv`,
     `fidelity_<s>`), which `integration.py` reads.
 - Noise objects are duck-typed in B's code: anything with `p1`, `p2`, `p3`, `t_layer_us`, `T1_us`, `T2_us`.
+- **N** (noise studies): `NoiseParams.scaled_axes(gate, inv_t1, inv_t2)`; `fidelity_loss="1-F"|"-logF"` on the
+  loss, training and `baselines` objective and flip functions.
+  - `sim.schedule_fidelities(p, noise)` gives all 2^N F_d fast (meet-in-the-middle over the plan);
+    `baselines.schedule_table` uses it when given `sim.run_discrete`.
+  - `train.method_costs` counts in v2 branch-steps: v1 is `TABLE_SCHEDULE_COST` (0.05) per schedule, v2 is
+    steps x runs x branches (this supersedes the 2^N and 0.4 figures in the A bullet).
+  - `experiments/noise_tables.py`: `table(name, noise)` gives benchmark rows for noise sweeps.
+  - `experiments/noise_axes.py`, `noise_aware.py`, `log_fidelity.py` (each `--quick`, `--out`) write
+    `results/<name>.{json,md}` and figures.

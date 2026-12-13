@@ -23,6 +23,15 @@ from noise import NoiseParams
 from problem import Problem, gap_gates, layers, physical_schedule
 
 KAPPA = 10.0  # budget-mode softplus sharpness
+FIDELITY_LOSSES = ("1-F", "-logF")
+
+
+def fidelity_term(F, fidelity_loss: str = "1-F", xp=jnp):
+    if fidelity_loss == "1-F":
+        return 1.0 - F
+    if fidelity_loss == "-logF":
+        return -xp.log(F)
+    raise ValueError("fidelity_loss must be one of %s, got %r" % (FIDELITY_LOSSES, fidelity_loss))
 
 
 # ---------------------------------------------------------------------------
@@ -103,7 +112,7 @@ jax.tree_util.register_pytree_node(
 )
 
 
-def loss_terms(z, F, dF_dr, data: LossData, lam_a, lam_d, beta, budget=None):
+def loss_terms(z, F, dF_dr, data: LossData, lam_a, lam_d, beta, budget=None, fidelity_loss: str = "1-F"):
     """Return (loss, aux) for one z, given the soft fidelity F at r = sigmoid(z)
     and its gradient dF/dr. F enters through its tangent at r, so jax.grad of
     the loss with respect to z is exact. aux = {F, smoothmax, peak_term,
@@ -117,15 +126,15 @@ def loss_terms(z, F, dF_dr, data: LossData, lam_a, lam_d, beta, budget=None):
     else:
         peak_term = lam_a * jax.nn.softplus(KAPPA * (sm - budget)) / KAPPA
     depth_term = lam_d * jnp.sum(r * data.delta)
-    loss = (1.0 - F_here) + peak_term + depth_term
+    loss = fidelity_term(F_here, fidelity_loss) + peak_term + depth_term
     return loss, {"F": F_here, "smoothmax": sm, "peak_term": peak_term, "depth_term": depth_term, "r": r}
 
 
 def total_loss(z, problem: Problem, noise: NoiseParams | None, lam_a, lam_d=0.01, beta=20.0,
-               budget=None, method: str = "v2", engine=None):
+               budget=None, method: str = "v2", engine=None, fidelity_loss: str = "1-F"):
     """Scalar loss L(z) for one z, with the soft fidelity from `engine`
     (default sim.soft_fidelity(problem, noise, method))."""
     engine = sim.soft_fidelity(problem, noise, method) if engine is None else engine
     z = jnp.atleast_1d(jnp.asarray(z, dtype=jnp.float64))
-    F, g = engine.value_and_grad(jax.nn.sigmoid(z)[None])
-    return loss_terms(z, F[0], g[0], make_loss_data(problem), lam_a, lam_d, beta, budget)[0]
+    F, g = engine.value_and_grad(jax.lax.stop_gradient(jax.nn.sigmoid(z))[None])
+    return loss_terms(z, F[0], g[0], make_loss_data(problem), lam_a, lam_d, beta, budget, fidelity_loss)[0]

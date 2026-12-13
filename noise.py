@@ -63,6 +63,20 @@ class NoiseParams:
             source="%s x%g" % (self.source, s),
         )
 
+    def scaled_axes(self, gate: float = 1.0, inv_t1: float = 1.0, inv_t2: float | None = None) -> "NoiseParams":
+        inv_t2 = inv_t1 if inv_t2 is None else inv_t2
+        if min(gate, inv_t1, inv_t2) < 0:
+            raise ValueError("noise scales must be >= 0, got gate=%r, inv_t1=%r, inv_t2=%r" % (gate, inv_t1, inv_t2))
+        return replace(
+            self,
+            p1=min(1.0, self.p1 * gate),
+            p2=min(1.0, self.p2 * gate),
+            p3=None if self.p3 is None else min(1.0, self.p3 * gate),
+            T1_us=self.T1_us / inv_t1 if inv_t1 else math.inf,
+            T2_us=self.T2_us / inv_t2 if inv_t2 else math.inf,
+            source="%s gate x%g 1/T1 x%g 1/T2 x%g" % (self.source, gate, inv_t1, inv_t2),
+        )
+
     # -- derived quantities -------------------------------------------------
     @property
     def p3_eff(self) -> float:

@@ -12,6 +12,7 @@ active state tensored with |0..0>.
 Main entry points:
   run_discrete(problem, d, noise, barrier)        -> rho (n qubits) for one 0/1 schedule
   discrete_fidelity(problem, d, noise, barrier)   -> fidelity of that schedule to the target
+  schedule_fidelities(problem, noise, barrier)    -> that fidelity for all 2^N schedules at once
   simulate_mixture_exact(problem, r, noise, barrier) -> sum_d w(d) rho_d  (v1, reference)
   simulate_mixture(problem, r, noise, barrier)    -> v2, gap-local mixing
   soft_fidelity(problem, noise, method)           -> engine: F(r) and dF/dr on batches of r
@@ -35,6 +36,7 @@ from noise import NoiseParams
 from problem import Problem, ancilla_intervals, layers, physical_schedule
 
 MAX_EXACT_DECISIONS = 12
+EXACT_STATE_BYTES = 2 ** 28
 
 
 def _perm_matrix(dim, swap):
@@ -313,12 +315,19 @@ def _apply_layer_transpose(c, rates, spec, m, noisy):
 
 
 _layer_kernel = jax.jit(_apply_layer, static_argnums=(2, 3, 4))
+_layer_transpose_kernel = jax.jit(_apply_layer_transpose, static_argnums=(2, 3, 4))
 
 
 def _run_layers(rho, rates, specs, m, noisy):
     for spec in specs:
         rho = _layer_kernel(rho, rates, spec, m, noisy)
     return rho
+
+
+def _run_layers_transpose(c, rates, specs, m, noisy):
+    for spec in reversed(specs):
+        c = _layer_transpose_kernel(c, rates, spec, m, noisy)
+    return c
 
 
 @functools.lru_cache(maxsize=None)
@@ -724,6 +733,57 @@ run_discrete.fidelity = discrete_fidelity
 
 
 # ---------------------------------------------------------------------------
+# All schedules at once
+# ---------------------------------------------------------------------------
+
+def _half_split(pl: Plan):
+    """(cut, n): the item index that best halves the decisions, and the larger side's count."""
+    sizes = [len(item[1]) if item[0] == "mix" else 0 for item in pl.items]
+    cut = min(range(len(sizes) + 1), key=lambda k: max(sum(sizes[:k]), sum(sizes[k:])))
+    return cut, max(sum(sizes[:cut]), sum(sizes[cut:]))
+
+
+def fidelity_split(problem: Problem, barrier: bool = False):
+    """The plan item where schedule_fidelities meets in the middle, or None
+    when it simulates each schedule on its own."""
+    if barrier:
+        return None
+    pl = plan(problem, False)
+    cut, side = _half_split(pl)
+    return cut if 16 * 4 ** pl.space.m * 2 ** side <= EXACT_STATE_BYTES else None
+
+
+def _all_branches(state, items, run, rates, m, noisy, n_decisions):
+    """`state` pushed through every branch combination of `items`: the results,
+    flattened and stacked, and each one's share of the all_schedules index."""
+    states, codes = [state], np.zeros(1, dtype=np.int64)
+    for item in items:
+        if item[0] == "seg":
+            states = [run(s, rates, item[1], m, noisy) for s in states]
+            continue
+        _, ids, branches = item
+        states = [run(s, rates, specs, m, noisy) for _, specs in branches for s in states]
+        offsets = [sum(b << (n_decisions - 1 - i) for i, b in zip(ids, bits)) for bits, _ in branches]
+        codes = np.concatenate([codes + o for o in offsets])
+    return np.stack([np.asarray(s).reshape(-1) for s in states]), codes
+
+
+def _meet_in_the_middle(problem: Problem, noise: NoiseParams, pl: Plan, cut: int):
+    """Every F_d from the plan: states run forward through the items before
+    `cut`, the observable |psi><psi| runs backward through the rest, and one
+    matrix product pairs every state with every observable."""
+    rates, noisy = noise_rates(noise)
+    rho0, psi = _initial(problem)
+    N, m = len(problem.decisions), pl.space.m
+    rho, head = _all_branches(rho0, pl.items[:cut], _run_layers, rates, m, noisy, N)
+    obs, tail = _all_branches(psi.conj()[:, None] * psi[None, :], pl.items[cut:][::-1], _run_layers_transpose,
+                              rates, m, noisy, N)
+    fids = np.empty(2 ** N)
+    fids[tail[:, None] + head[None, :]] = np.real(obs @ rho.T)
+    return fids
+
+
+# ---------------------------------------------------------------------------
 # v1: exact enumeration
 # ---------------------------------------------------------------------------
 
@@ -762,14 +822,26 @@ def simulate_mixture_exact(problem: Problem, r, noise: NoiseParams | None = None
 @functools.lru_cache(maxsize=256)
 def _schedule_fidelities(problem: Problem, noise: NoiseParams, barrier: bool):
     N = _check_exact(problem)
+    cut = fidelity_split(problem, barrier)
+    if cut is not None:
+        return _meet_in_the_middle(problem, noise, plan(problem, False), cut)
     return np.array([discrete_fidelity(problem, d, noise, barrier) for d in all_schedules(N)])
 
 
 def schedule_fidelities(problem: Problem, noise: NoiseParams | None = None, barrier: bool = False):
     """F_d for every d in all_schedules order (numpy array, cached). The v1
-    soft fidelity is linear in these: F(r) = sum_d w(d) F_d."""
+    soft fidelity is linear in these: F(r) = sum_d w(d) F_d.
+
+    Unbarriered, the F_d come from the gap-local plan by meet-in-the-middle,
+    which matches discrete_fidelity; each side costs 2^(decisions on that side)
+    partial runs, about 2^(N/2) when the plan splits evenly. With barrier=True,
+    or when a side's states would exceed EXACT_STATE_BYTES, each schedule is
+    simulated on its own."""
     noise = NoiseParams.none() if noise is None else noise
     return _schedule_fidelities(problem, noise, bool(barrier))
+
+
+run_discrete.fidelities = schedule_fidelities
 
 
 @jax.jit

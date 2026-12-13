@@ -36,6 +36,7 @@ RESULTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "results"
 DEFAULT_SCALES = (0.0, 0.5, 1.0, 2.0)
 STATE_BUDGET_BYTES = 2 ** 30
 BRANCH_STEP_COST = 0.4
+TABLE_SCHEDULE_COST = 0.05
 METHODS = ("auto", "v1", "v2")
 
 
@@ -55,10 +56,11 @@ class TrainResult:
                 "history": {k: np.asarray(v).tolist() for k, v in self.history.items()}}
 
 
-@functools.partial(jax.jit, static_argnames=("use_budget",))
-def _loss_grad(z, F, dF, data, lam_a, lam_d, beta, budget, use_budget):
+@functools.partial(jax.jit, static_argnames=("use_budget", "fidelity_loss"))
+def _loss_grad(z, F, dF, data, lam_a, lam_d, beta, budget, use_budget, fidelity_loss):
     def one(zz, ff, gg, la):
-        return loss_mod.loss_terms(zz, ff, gg, data, la, lam_d, beta, budget if use_budget else None)
+        return loss_mod.loss_terms(zz, ff, gg, data, la, lam_d, beta, budget if use_budget else None,
+                                   fidelity_loss)
     (L, aux), g = jax.vmap(jax.value_and_grad(one, has_aux=True))(z, F, dF, lam_a)
     return L, aux, g
 
@@ -82,15 +84,21 @@ def initial_logits(n: int, seed: int = 0, init_std: float = 0.0, z0=None) -> np.
 
 
 def method_costs(problem: Problem, steps: int, runs: int, barrier: bool = False) -> dict:
-    """Estimated training cost of each engine, in discrete-run equivalents.
-    v1 simulates all 2^N schedules once, after which steps are nearly free; v2
-    evaluates every branch of the gap-local plan per step and per run, one
-    branch (forward plus adjoint) costing BRANCH_STEP_COST discrete runs, as
-    measured in results/scaling.json (0.27-0.41 on the chain family). v1 is
-    unavailable above sim.MAX_EXACT_DECISIONS."""
+    """Estimated training cost of each engine, in v2 branch-steps (one branch of
+    the gap-local plan, forward plus adjoint, for one run and one step).
+
+    v1 computes all 2^N schedule fidelities once, after which steps are nearly
+    free. A schedule costs TABLE_SCHEDULE_COST branch-steps when
+    sim.schedule_fidelities meets in the middle (0.03-0.09 measured for
+    N = 8 to 12), and 1 / BRANCH_STEP_COST when it runs each schedule on its
+    own. v1 is unavailable above sim.MAX_EXACT_DECISIONS. v2 evaluates every
+    branch per step and per run."""
     N = len(problem.decisions)
-    v1 = float(2 ** N) if N <= sim.MAX_EXACT_DECISIONS else float("inf")
-    v2 = BRANCH_STEP_COST * steps * runs * sim.plan(problem, barrier).summary()["branches_per_eval"]
+    v1 = float("inf")
+    if N <= sim.MAX_EXACT_DECISIONS:
+        per_schedule = 1 / BRANCH_STEP_COST if sim.fidelity_split(problem, barrier) is None else TABLE_SCHEDULE_COST
+        v1 = per_schedule * 2 ** N
+    v2 = float(steps * runs * sim.plan(problem, barrier).summary()["branches_per_eval"])
     return {"v1": v1, "v2": v2}
 
 
@@ -112,7 +120,7 @@ def _chunk_size(problem: Problem, method: str) -> int:
     return max(1, STATE_BUDGET_BYTES // per_run)
 
 
-def _train_chunk(engine, data, z0s, lam_as, lam_d, steps, lr, beta, budget, keep_history):
+def _train_chunk(engine, data, z0s, lam_as, lam_d, steps, lr, beta, budget, keep_history, fidelity_loss):
     z = jnp.asarray(z0s)
     lam_as = jnp.asarray(lam_as)
     state = optax.adam(lr).init(z)
@@ -122,7 +130,8 @@ def _train_chunk(engine, data, z0s, lam_as, lam_d, steps, lr, beta, budget, keep
         beta_t = beta[0] + (beta[1] - beta[0]) * t / denom
         F, dF = engine.value_and_grad(jax.nn.sigmoid(z))
         L, aux, g = _loss_grad(z, F, dF, data, lam_as, float(lam_d), float(beta_t),
-                               float(budget if budget is not None else 0.0), use_budget=budget is not None)
+                               float(budget if budget is not None else 0.0), use_budget=budget is not None,
+                               fidelity_loss=fidelity_loss)
         if keep_history or t == steps - 1:
             hist.append({"loss": L, "F": aux["F"], "smoothmax": aux["smoothmax"], "peak_term": aux["peak_term"],
                          "depth_term": aux["depth_term"], "r": aux["r"], "beta": jnp.full(L.shape, beta_t),
@@ -135,7 +144,7 @@ def _train_chunk(engine, data, z0s, lam_as, lam_d, steps, lr, beta, budget, keep
 def train_batch(problem: Problem, noise: NoiseParams | None, lam_as, z0s=None, lam_d: float = 0.01,
                 steps: int = 300, lr: float = 0.1, beta=(2.0, 20.0), budget: float | None = None,
                 method: str = "auto", barrier: bool = False, keep_history: bool = False, engine=None,
-                chunk: int | None = None) -> dict:
+                chunk: int | None = None, fidelity_loss: str = "1-F") -> dict:
     """Train one run per row of (lam_as, z0s), batched through one engine.
     Returns {"z", "r", "final_loss", "final_F", "method"} with one row per run,
     and "history" (per-step arrays, run x step x ...) with keep_history=True.
@@ -155,7 +164,7 @@ def train_batch(problem: Problem, noise: NoiseParams | None, lam_as, z0s=None, l
     zs, hists = [], []
     for i in range(0, len(lam_as), chunk):
         z, h = _train_chunk(engine, data, z0s[i:i + chunk], lam_as[i:i + chunk], lam_d, int(steps), lr, beta,
-                            budget, keep_history)
+                            budget, keep_history, fidelity_loss)
         zs.append(z)
         hists.append(h)
     z = np.concatenate(zs)
@@ -185,7 +194,7 @@ def _save(obj, out):
 def train(problem: Problem, noise: NoiseParams | None, lam_a: float, lam_d: float = 0.01,
           steps: int = 300, lr: float = 0.1, beta=(2.0, 20.0), seed: int = 0, init_std: float = 0.0,
           z0=None, budget: float | None = None, method: str = "auto", barrier: bool = False,
-          engine=None, out: str | None | bool = None) -> TrainResult:
+          engine=None, out: str | None | bool = None, fidelity_loss: str = "1-F") -> TrainResult:
     """Train the logits z for one lam_a from initial_logits(N, seed, init_std, z0).
     method: "v2" (gap-local soft circuit), "v1" (exact enumeration) or "auto"
     (the cheaper of the two by method_costs); config["method"] records the choice. `out`: JSON
@@ -194,14 +203,15 @@ def train(problem: Problem, noise: NoiseParams | None, lam_a: float, lam_d: floa
     t0 = time.time()
     start = initial_logits(len(problem.decisions), seed, init_std, z0)
     res = train_batch(problem, noise, [lam_a], start[None], lam_d=lam_d, steps=steps, lr=lr, beta=beta,
-                      budget=budget, method=method, barrier=barrier, keep_history=True, engine=engine)
+                      budget=budget, method=method, barrier=barrier, keep_history=True, engine=engine,
+                      fidelity_loss=fidelity_loss)
     out_res = TrainResult(
         z=res["z"][0], r=res["r"][0],
         history={k: v[0] for k, v in res["history"].items()},
         config=_config(problem, noise, lam_a=float(lam_a), lam_d=float(lam_d), steps=int(steps),
                        lr=float(lr), beta=list(map(float, beta)), seed=int(seed), init_std=float(init_std),
                        z0=start.tolist(), budget=budget, method=res["method"], barrier=bool(barrier),
-                       seconds=time.time() - t0),
+                       fidelity_loss=fidelity_loss, seconds=time.time() - t0),
     )
     if out is None:
         out = os.path.join(RESULTS_DIR, "train_%s_la%.4g_%s.json"
@@ -213,7 +223,7 @@ def train(problem: Problem, noise: NoiseParams | None, lam_a: float, lam_d: floa
 def sweep_lambda(problem: Problem, base_noise: NoiseParams | None = None, scales=DEFAULT_SCALES,
                  lam_as=None, lam_d: float = 0.01, steps: int = 300, lr: float = 0.1,
                  beta=(2.0, 20.0), seed: int = 0, budget: float | None = None, method: str = "auto",
-                 barrier: bool = False, out: str | None | bool = None) -> dict:
+                 barrier: bool = False, out: str | None | bool = None, fidelity_loss: str = "1-F") -> dict:
     """Train for every lam_a (default 21 log-spaced values in [0.01, 0.3]) at
     each noise scale s (scale 0 = noiseless), from z = 0.
 
@@ -226,14 +236,15 @@ def sweep_lambda(problem: Problem, base_noise: NoiseParams | None = None, scales
     for s in scales:
         noise = base_noise.scaled(s)
         res = train_batch(problem, noise, lam_as, lam_d=lam_d, steps=steps, lr=lr, beta=beta, budget=budget,
-                          method=method, barrier=barrier)
+                          method=method, barrier=barrier, fidelity_loss=fidelity_loss)
         runs[str(float(s))] = {"scale": float(s), "noise": noise.to_dict(), "z": res["z"].tolist(),
                                "r": res["r"].tolist(), "final_loss": res["final_loss"].tolist(),
                                "final_F": res["final_F"].tolist(), "method": res["method"]}
     result = {"config": {"problem": problem.name, "decision_ids": [d.id for d in problem.decisions],
                          "base_noise": base_noise.to_dict(), "lam_d": float(lam_d), "steps": int(steps),
                          "lr": float(lr), "beta": list(map(float, beta)), "seed": int(seed), "budget": budget,
-                         "method": method, "barrier": bool(barrier), "seconds": time.time() - t0},
+                         "method": method, "barrier": bool(barrier), "fidelity_loss": fidelity_loss,
+                         "seconds": time.time() - t0},
               "lam_a": lam_as.tolist(), "scales": [float(s) for s in scales], "runs": runs}
     if out is None:
         out = os.path.join(RESULTS_DIR, "sweep_%s.json" % problem.name)

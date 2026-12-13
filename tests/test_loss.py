@@ -155,16 +155,21 @@ def test_sweep_matches_single_runs(toy):
             assert abs(sw["runs"][str(s)]["r"][i][0] - single.r[0]) < 1e-8
 
 
-def test_auto_method_picks_v1_for_small_and_v2_for_large_problems():
+def test_auto_method_picks_v1_for_small_and_v2_for_large_problems(monkeypatch):
     toy = circuits.toy()
     chain20 = circuits.chain(circuits.chain_pattern(20), "chain20")
     assert T.resolve_method(toy, "auto", 300, 1) == "v1"
     assert T.resolve_method(chain20, "auto", 300, 1) == "v2"
     assert T.resolve_method(toy, "v2", 300, 1) == "v2"
     chain12 = circuits.chain(circuits.chain_pattern(12), "chain12")
-    assert T.resolve_method(chain12, "auto", 300, 1) == "v2"
-    assert T.resolve_method(chain12, "auto", 300, 21) == "v1"
+    assert T.resolve_method(chain12, "auto", 300, 1) == "v1"
+    assert T.resolve_method(chain12, "auto", 1, 1) == "v2"
+    assert T.resolve_method(chain12, "auto", 20, 1, barrier=True) == "v2"
     assert T.resolve_method(circuits.chain10(), "auto", 300, 1) == "v1"
+    assert T.train(chain12, NoiseParams(), 0.1, steps=20, out=False).config["method"] == "v1"
+    with monkeypatch.context() as m:
+        m.setattr(sim, "EXACT_STATE_BYTES", 0)
+        assert T.resolve_method(chain12, "auto", 20, 1) == "v2"
     with pytest.raises(ValueError):
         T.resolve_method(toy, "v3", 300, 1)
     res = T.train(toy, NoiseParams(), 0.1, steps=5, out=False)

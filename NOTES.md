@@ -366,3 +366,80 @@ s = 0.5 between 0.065 and 0.077; s = 1 and 2 between 0.077 and 0.091, consistent
 - **Reqomp on Windows** needed three fixes (`PYTHONUTF8=1`, `setuptools<70`, `windows-curses`) and ran on the
   second install attempt. Its budget-independent lazy fallback limits the comparison: it shows one point per
   benchmark, not a trade-off curve.
+
+## [N] Noise-axis, noise-awareness and -log F studies (2026-12-12)
+
+**Built.**
+- `noise.NoiseParams.scaled_axes(gate, inv_t1, inv_t2=None)` scales gate errors, 1/T1 and 1/T2 independently;
+  `scaled_axes(s, s)` gives the same rates as `scaled(s)`.
+- `fidelity_loss="1-F"` (default) or `"-logF"` on `loss.loss_terms`, `loss.total_loss`, `train.train`,
+  `train.train_batch`, `train.sweep_lambda` and `baselines.objective`, `argmin_table`, `brute_force`,
+  `flip_thresholds`.
+- `sim.schedule_fidelities` (unbarriered) now runs meet-in-the-middle over the gap-local plan: half the decisions
+  forward, half backward, one matrix product. It falls back to one run per schedule with `barrier=True` or when a
+  side's states pass `sim.EXACT_STATE_BYTES` (256 MiB). v1 training and, through `sim.run_discrete.fidelities`,
+  `baselines.schedule_table` use it. It matches `sim.discrete_fidelity` to 1e-12, with identical brute-force
+  winners and flips at s = 0, 0.5, 1, 2 on every benchmark.
+  - It loops over the per-layer kernels `discrete_fidelity` compiles. First call per benchmark is at most about
+    5 s (per schedule: up to 29 s; whole-segment jits: up to 33 s); later noise settings take about 1 s on
+    overlap9 against 26 s per schedule.
+- `experiments/noise_axes.py`, `noise_aware.py`, `log_fidelity.py`, each with `--quick` and `--out`, sharing
+  `experiments/noise_tables.py`; tests in `tests/test_noise_studies.py`. Full runs take about 7, 6 and 2 minutes.
+- Fixed in `loss.total_loss`: `jax.grad` of it counted the fidelity gradient twice. Its values and training (which
+  uses `loss_terms`) are unchanged.
+
+**Study A, gate error x idle decay (13 x 13 grid, scales 1/8 to 8): hypothesis not supported.**
+- The first flip point tracks overall noise magnitude and gate error rather than the idle/gate ratio. Variance
+  explained by the ratio is 0.15-0.38, against 0.35-0.85 for the product idle x gate and 0.49-0.62 for the gate
+  scale.
+- Next to zero noise, both sources raise the flip point on all six benchmarks (per unit scale: gate 0.11-0.55,
+  idle 0.03-0.45). Freeing adds gates and also layers in which every other qubit decays.
+- The schedule at the lowest peak is the same over the whole grid on five benchmarks. overlap8 switches from
+  01001010 to 10010100 at gate scale >= 5.7 and idle scale <= 1.4.
+- Freeing raises F only where the hold-all F is below 0.1, mostly with gate > idle.
+- Trained sweeps at six grid points per benchmark: 744 of 756 runs optimal. The misses are at gate 8, idle 0.125
+  (overlap8 11, overlap9 1; excess J about 0.02 at most).
+
+**Study B, noise-aware against min depth / min 2q at a fixed peak: supported on overlap8 and overlap9 only.**
+- Criterion: at least 0.005 in F while the noiseless pick still has F >= 0.1.
+- The gain is tie-breaking among schedules the noiseless objective cannot separate: 61 comparisons, up to 0.017.
+  A pick outside the tie set reaches the criterion once (overlap9, gate 1/8, idle 5.7, +0.0115).
+- At s <= 2 the first tie in counting order is already the best one on both overlap circuits, so the gain there is
+  over a random tie-break.
+- chain10 has 48 differences of 0.005 or more, all with F < 0.1. toy, bench2 and chain6 have none.
+- min depth and min 2q give identical counts.
+
+**Study C, -log F: supported where F_hold >= 0.1, not supported over all noise scales.**
+- Where F_hold >= 0.1 (largest such s: toy 4, bench2 2, the rest 1): the -log F first flip is non-decreasing on 6
+  of 6 benchmarks, also on a grid stepping by 2^(1/8). Verdict for this reading: supported.
+- 1 - F is non-decreasing there on 0 of 6: it peaks inside the range (s = 0.34 to 1.47 on the fine grid), so its
+  turnover appears well above the floor.
+- Over all scales s = 0 to 8: -log F turns over on all six (0 of 6). Verdict for this reading: not supported. Both
+  schedules approach the fidelity floor and F_low / F_hold rises back toward 1, passing it on every benchmark but
+  toy. The flip reaches 0 where the lowest peak wins at lam_a = 0.
+- Over the sweep scales s = 0, 0.5, 1, 2: 5 of 6 (1 - F: 0), so not supported. chain10 falls from 0.833 at s = 1
+  to 0.361 at s = 2, where its F_hold is 0.027.
+- Chosen schedules match 1 - F at every peak level for s <= 2 and differ only at s = 4 and 8.
+- Trained sweeps (21 lam_a x 4 scales): -log F 457 of 504 optimal, 1 - F on the same grid 448 of 504. toy and
+  bench2 are optimal throughout.
+
+**Deviations.**
+- Study C trains on 21 lam_a in [0.01, 2], since -log F flips reach 0.83, beyond the usual [0.01, 0.3].
+- Study A's trained sweeps use 21 lam_a around each grid point's own flips.
+
+**What did not work.**
+- Training at lam_a far above the flip frees both of two interchangeable gaps on overlap8/9 (most misses outside
+  the +-15% band), and near zero idle decay it settles on another near-equivalent set of gaps.
+- Under -log F a half-freed schedule right at a flip costs much more (chain6, s = 1: excess J 0.32).
+
+**Engine choice (`method="auto"`), recalibrated for the faster v1.**
+- `train.method_costs` counts in v2 branch-steps: v1 = 2^N x `TABLE_SCHEDULE_COST` (0.05), v2 = steps x runs x
+  branches. This replaces the v1 = 2^N discrete runs rule and the `[F]` crossover near N = 11.
+- 0.05 comes from warm table time per schedule over warm branch-step time: chain10 0.054, chain12 0.029,
+  overlap8 0.089, overlap9 0.058 (chain6 0.243, where either estimate picks the same engine).
+- With `barrier=True` or above `sim.EXACT_STATE_BYTES` (`sim.fidelity_split` is None), v1 runs one schedule at a
+  time and keeps the old price of 1 / `BRANCH_STEP_COST` branch-steps each.
+- A fresh chain12 run of 300 steps takes 5.9 s on auto (v1); forcing v2 took 51.9 s. v2 is picked below about 9
+  run-steps on chain12, where it is faster once compiled (0.16 s against 0.69 s at one step) and slower from a
+  cold start (9.5 s against 5.0 s).
+- `results/scaling.json` v1 timings predate the faster v1.
