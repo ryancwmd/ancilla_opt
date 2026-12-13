@@ -227,6 +227,9 @@ s = 0.5 between 0.065 and 0.077; s = 1 and 2 between 0.077 and 0.091, consistent
 - **Progress report:** `website/build.py` fills `website/progress_source.html` from `results/*.json` (tables,
   flip-point check, match counts) and inlines the figures, writing the standalone `website/progress.html`.
   Rebuild after rerunning experiments: `uv run python website/build.py`.
+- **Final-experiments report:** `website/build_final.py` fills `website/final_experiments_source.html` from
+  `results/*.md`, `results/*.json` and `reqomp_adapter/results/*.json` and writes the standalone
+  `website/final_experiments.html`. Rebuild after rerunning experiments: `uv run python website/build_final.py`.
 
 ## [F] Final-report experiments (2026-12-11)
 

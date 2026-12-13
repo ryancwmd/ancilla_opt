@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Final-report experiments - differentiable ancilla reuse</title>
+<style>
+:root{
+  --bg:#f6f5f1;--panel:#ffffff;--ink:#1d1d1b;--muted:#6b6a64;--line:#e4e2da;
+  --accent:#2a6fdb;--good:#1f8a5b;--warn:#b7791f;--bad:#c2413b;--chip:#efede6;
+  --good-bg:#e6f4ec;--warn-bg:#fbf1de;--bad-bg:#fbe7e5;--accent-bg:#e7effc;
+}
+@media (prefers-color-scheme: dark){
+  :root{--bg:#161614;--panel:#1f1f1c;--ink:#ecebe6;--muted:#a3a198;--line:#34332e;--chip:#2a2a26;
+  --good-bg:#16302a;--warn-bg:#352a15;--bad-bg:#3a1d1b;--accent-bg:#1a2740;}
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif}
+.layout{display:grid;grid-template-columns:240px 1fr;max-width:1300px;margin:0 auto;gap:28px;padding:28px}
+nav{position:sticky;top:24px;align-self:start;font-size:13.5px;max-height:calc(100vh - 48px);overflow:auto}
+nav .brand{font-weight:650;margin-bottom:10px}
+nav .grp{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:12px 0 4px}
+nav a{display:block;color:var(--muted);text-decoration:none;padding:4px 10px;border-left:2px solid var(--line)}
+nav a:hover,nav a.on{color:var(--ink);border-left-color:var(--accent)}
+nav .notes-box{margin-top:18px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+nav button{font:inherit;font-size:12.5px;padding:5px 9px;border-radius:7px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer}
+nav button:hover{border-color:var(--accent)}
+main{min-width:0}
+header{margin-bottom:22px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px}
+h2{font-size:20px;margin:0 0 4px}
+h3{font-size:15.5px;margin:16px 0 4px}
+.sub{color:var(--muted)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12.5px;color:var(--muted)}
+.chip b{color:var(--ink);font-weight:600}
+section{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:22px 24px;margin-bottom:18px}
+section.exp{border-left:4px solid var(--accent)}
+.kicker{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+.lede{color:var(--muted);margin:2px 0 14px}
+.hyp{display:grid;grid-template-columns:110px 1fr;gap:6px 14px;margin:12px 0;font-size:14.5px}
+.hyp .l{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}
+.tag{display:inline-block;font-size:11.5px;font-weight:650;padding:1px 9px;border-radius:999px;white-space:nowrap}
+.tag.good{background:var(--good-bg);color:var(--good)} .tag.warn{background:var(--warn-bg);color:var(--warn)}
+.tag.bad{background:var(--bad-bg);color:var(--bad)} .tag.info{background:var(--accent-bg);color:var(--accent)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}
+th,td{padding:7px 9px;border-bottom:1px solid var(--line);text-align:right;vertical-align:top}
+th:first-child,td:first-child,td.l,th.l{text-align:left}
+th{color:var(--muted);font-weight:600;font-size:12.5px;cursor:pointer;user-select:none}
+th.nosort{cursor:default}
+td.wrap{white-space:normal;text-align:left}
+tr.reqomp td{background:var(--accent-bg)}
+td.best{font-weight:700;color:var(--good)}
+td.worse{color:var(--bad)}
+.scroll{overflow-x:auto}
+figure{margin:14px 0}
+img.fig{width:100%;border:1px solid var(--line);border-radius:10px;cursor:zoom-in;background:#fff}
+figcaption{font-size:12.5px;color:var(--muted);margin-top:4px}
+.callout{border-left:3px solid var(--accent);background:var(--accent-bg);padding:10px 14px;border-radius:0 10px 10px 0;margin:12px 0}
+.callout.warn{border-left-color:var(--warn);background:var(--warn-bg)}
+.callout.bad{border-left-color:var(--bad);background:var(--bad-bg)}
+.callout.good{border-left-color:var(--good);background:var(--good-bg)}
+.tabs{display:flex;gap:4px;margin:6px 0 8px;flex-wrap:wrap}
+.tabs button{font:inherit;font-size:13px;padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer}
+.tabs button.on{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0}
+details summary{cursor:pointer;font-weight:600}
+details[open] summary{margin-bottom:6px}
+.review{margin-top:14px;border-top:1px dashed var(--line);padding-top:10px}
+.review textarea{width:100%;min-height:44px;resize:vertical;font:inherit;font-size:13.5px;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.review label{font-size:12px;color:var(--muted)}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.82);display:none;align-items:center;justify-content:center;z-index:9;padding:24px;cursor:zoom-out}
+.lightbox img{max-width:100%;max-height:100%;background:#fff;border-radius:8px}
+main a{color:var(--accent);font-weight:600}
+code{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;background:var(--chip);padding:1px 5px;border-radius:5px}
+ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
+@media (max-width:900px){.layout{grid-template-columns:1fr}nav{position:static;max-height:none}.hyp{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="layout">
+<nav>
+  <div class="brand">Ancilla reuse - final experiments</div>
+  <div class="grp">Context</div>
+  <a href="#prior">Already tested</a>
+  <a href="#benchmarks">New benchmarks</a>
+  <a href="#verdicts">Verdicts at a glance</a>
+  <div class="grp">New experiments</div>
+  <a href="#e1">E1 Scaling</a>
+  <a href="#e2">E2 Robustness and decoding</a>
+  <a href="#e3">E3 Beyond brute force</a>
+  <a href="#e4">E4 &minus;log F</a>
+  <a href="#e5">E5 Gate error vs idle decay</a>
+  <a href="#e6">E6 Noise-awareness</a>
+  <a href="#e7">E7 &lambda;d and budget mode</a>
+  <a href="#e8">E8 Reqomp</a>
+  <div class="grp">Wrap-up</div>
+  <a href="#caveats">Caveats</a>
+  <a href="#next">What is left</a>
+  <div class="notes-box">
+    <div style="font-size:12.5px;color:var(--muted);margin-bottom:8px">Each section has a notes box, saved in this browser.</div>
+    <button id="copyNotes">Copy all notes</button>
+    <button id="clearNotes">Clear</button>
+    <div id="copied" style="font-size:12px;color:var(--good);margin-top:6px"></div>
+  </div>
+</nav>
+<main>
+<header>
+  <h1>Final-report experiments: does differentiable ancilla reuse hold up at scale?</h1>
+  <div class="sub">What the progress report already established, what the new experiments test, and what they found. Branch <code>final-experiments</code> at {{HEAD}}, {{DATE}}.</div>
+  <div class="chips">
+    <span class="chip"><b>218 tests pass</b></span>
+    <span class="chip"><b>8</b> new experiments</span>
+    <span class="chip"><b>13</b> new benchmarks, N up to 20</span>
+    <span class="chip">noise at s = 1: p1 0.001, p2 0.01, T1 200 &micro;s, T2 150 &micro;s, t_layer 3 &micro;s</span>
+  </div>
+</header>
+
+<section id="prior">
+  <div class="kicker">Context</div>
+  <h2>Already tested in the progress report</h2>
+  <p class="lede">The progress report (Nov 17) validated the pipeline on two hand-written circuits, each small enough to solve by brute force.</p>
+  <div class="scroll"><table>
+    <thead><tr><th class="nosort l">benchmark</th><th class="nosort">qubits</th><th class="nosort">decisions</th><th class="nosort l">structure</th></tr></thead>
+    <tbody>
+      <tr><td>toy</td><td>8</td><td>1</td><td class="wrap">One ancilla a = c1 AND c2 used twice; freeing its gap lets ancilla b reuse a's qubit.</td></tr>
+      <tr><td>bench2</td><td>9</td><td>2</td><td class="wrap">a used three times; both gaps must be freed together to lower the peak from 2 to 1.</td></tr>
+    </tbody>
+  </table></div>
+  <table>
+    <thead><tr><th class="nosort l">hypothesis tested</th><th class="nosort l">result</th></tr></thead>
+    <tbody>
+      <tr><td class="wrap">The relaxed, trained-and-rounded schedule equals the brute-force optimum.</td><td class="wrap"><span class="tag good">supported</span> 84 / 84 sweep points on each circuit (21 &lambda;a &times; 4 noise scales).</td></tr>
+      <tr><td class="wrap">Freeing saves a qubit at a predictable fidelity and depth cost.</td><td class="wrap"><span class="tag good">supported</span> One qubit saved on both circuits; the analytic flip point &lambda;a* = &Delta;F + &lambda;d &Delta;depth matches brute force.</td></tr>
+      <tr><td class="wrap">The soft loss landscape leads training to the optimum.</td><td class="wrap"><span class="tag good">supported</span> On bench2, a diagonal valley leads to the free-both corner above the flip point.</td></tr>
+    </tbody>
+  </table>
+  <div class="callout">The progress report's own limitations set the agenda for the new work: both circuits are trivially brute-forceable, the exact mixture costs 2<sup>N</sup> simulations, decisions were written by hand, 1 &minus; F flattens at high noise, and only one noise model was used. Its "Expected results" listed four hypotheses (H1-H4), tested below as E2, E4, E3 and E6/E8.</div>
+  <div class="review"><label>Notes</label><textarea data-note="prior"></textarea></div>
+</section>
+
+<section id="benchmarks">
+  <div class="kicker">Context</div>
+  <h2>New benchmarks</h2>
+  <p class="lede">All are generated from gate lists by <code>reqomp_adapter/analyze.py</code>, a value-tracking analysis that finds each reusable gap automatically (a simplified stand-in for Reqomp's own). Every circuit fits in 12 qubits, the density-matrix limit.</p>
+  <table>
+    <thead><tr><th class="nosort l">family</th><th class="nosort l">instances (decisions N)</th><th class="nosort l">structure</th><th class="nosort l">what it tests</th></tr></thead>
+    <tbody>
+      <tr><td>chain</td><td class="wrap">chain6, chain10 (brute-forced everywhere); chain12, chain16, chain20 (beyond brute force); chain2-20 for timing</td><td class="wrap">One long-lived ancilla used N + 1 times. Gaps never overlap. Some gaps hold a scratch ancilla (freeing helps only if every such gap is freed), others only data gates.</td><td class="wrap">Scaling with N; joint decisions that only pay off together.</td></tr>
+      <tr><td>overlap</td><td class="wrap">overlap8, overlap9 (brute-forced everywhere); overlap12, overlap13, overlap15, overlap19 (beyond brute force); overlapY-YZY for timing</td><td class="wrap">Two long-lived ancillas A and B whose gaps overlap inside each block. Freeing A or B during a scratch ancilla's life lowers the peak equally.</td><td class="wrap">Interacting and interchangeable decisions; v2 cost when gaps overlap.</td></tr>
+    </tbody>
+  </table>
+  <div class="review"><label>Notes</label><textarea data-note="benchmarks"></textarea></div>
+</section>
+
+<section id="verdicts">
+  <div class="kicker">Summary</div>
+  <h2>Verdicts at a glance</h2>
+  <div class="scroll"><table>
+    <thead><tr><th class="nosort l">experiment</th><th class="nosort l">hypothesis</th><th class="nosort l">verdict</th><th class="nosort l">headline</th></tr></thead>
+    <tbody>
+      <tr><td><a href="#e1">E1</a></td><td class="wrap">Gap-local simulation (v2) makes training cost grow with the largest overlapping group, not 2<sup>N</sup>.</td><td><span class="tag bad">not supported up to N = 12</span></td><td class="wrap">v1 is now 0.7 s at N = 12 against 33 s for v2; v2 never overtakes it where v1 is allowed.</td></tr>
+      <tr><td><a href="#e2">E2</a></td><td class="wrap">H1: training keeps matching brute force on larger, coupled circuits.</td><td><span class="tag good">supported, with decoding</span></td><td class="wrap">Optimal in 0.97-1.00 of runs after decoding; plain rounding fails on interchangeable decisions.</td></tr>
+      <tr><td><a href="#e3">E3</a></td><td class="wrap">H3: the gradient method beats cheap baselines where brute force is out of reach.</td><td><span class="tag warn">partly</span></td><td class="wrap">Beats greedy above the flip point (112/112 vs 50-56%); ties random-restart local search at equal compute.</td></tr>
+      <tr><td><a href="#e4">E4</a></td><td class="wrap">H2: with &minus;log F, the flip point rises steadily with noise.</td><td><span class="tag good">supported for F &ge; 0.1</span></td><td class="wrap">Monotone on 6 / 6 benchmarks under &minus;log F, 0 / 6 under 1 &minus; F.</td></tr>
+      <tr><td><a href="#e5">E5</a></td><td class="wrap">The idle-decay to gate-error ratio drives the decision.</td><td><span class="tag bad">not supported</span></td><td class="wrap">Both raise the flip point; freeing adds layers, so it does not escape idle decay.</td></tr>
+      <tr><td><a href="#e6">E6</a></td><td class="wrap">H4: noise-awareness changes the chosen schedule at a fixed peak.</td><td><span class="tag warn">weak</span></td><td class="wrap">Only on overlap circuits, by choosing among depth ties; at most +0.017 fidelity.</td></tr>
+      <tr><td><a href="#e7">E7</a></td><td class="wrap">Training tracks the optimum as &lambda;d and a qubit budget change.</td><td><span class="tag good">mostly</span></td><td class="wrap">Flip points shift linearly with &lambda;d (by construction); budget mode optimal in 74 / 96 runs.</td></tr>
+      <tr><td><a href="#e8">E8</a></td><td class="wrap">H4: a noise-aware objective chooses differently from a gate-minimizing tool (Reqomp).</td><td><span class="tag warn">inconclusive</span></td><td class="wrap">Reqomp wins the toy by reordering gates and falls back to lazy uncomputation elsewhere.</td></tr>
+    </tbody>
+  </table></div>
+  <div class="review"><label>Notes</label><textarea data-note="verdicts"></textarea></div>
+</section>
+
+<section class="exp" id="e1">
+  <div class="kicker">E1 &middot; <code>experiments/scaling.py</code></div>
+  <h2>Scaling: v2 gap-local simulation against exact enumeration</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>Simulating each gap's hold and free branches locally (v2) makes a training step cost grow with the largest group of overlapping gaps, not with 2<sup>N</sup>, so v2 overtakes exact enumeration (v1) and brute force as N grows.</div>
+    <div class="l">Setup</div><div>One 300-step training run at s = 1, &lambda;a = 0.1, with v2, v1 and brute force, on chains (N = 2-20) and overlaps (N = 3-8). v1 now uses the fast all-schedule evaluator from E4-E6's work, about 10&times; faster than before.</div>
+    <div class="l">Verdict</div><div><span class="tag bad">not supported up to N = 12</span></div>
+  </div>
+  <div class="tabs" data-tabs="scal">
+    <button class="on" data-show="scal-chain">chain family</button>
+    <button data-show="scal-overlap">overlap family</button>
+  </div>
+  <div class="scroll" id="scal-chain"><table class="sortable"><thead><tr><th>problem</th><th>N</th><th>largest group</th><th>v2 train (s)</th><th>v1 train (s)</th><th>brute force (s)</th></tr></thead><tbody>
+  {{SCALING_CHAIN}}
+  </tbody></table></div>
+  <div class="scroll" id="scal-overlap" hidden><table class="sortable"><thead><tr><th>problem</th><th>N</th><th>largest group</th><th>v2 train (s)</th><th>v1 train (s)</th><th>brute force (s)</th></tr></thead><tbody>
+  {{SCALING_OVERLAP}}
+  </tbody></table></div>
+  <figure><img class="fig" src="{{IMG:scaling.png}}" alt="Runtime against N"><figcaption>Wall time per training run (log scale). Labels gK give the largest v2 group.</figcaption></figure>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li><b>v2 scales as designed.</b> Its cost follows the largest overlapping group: on chains (groups of 2-3) it grows from 11 s at N = 2 to 78 s at N = 20, about linearly; on overlaps a group of 5 costs 383 s at N = 8.</li>
+    <li><b>But v1 got much faster.</b> The fast all-schedule evaluator (built during E4-E6) scores every schedule by meeting in the middle of the circuit. v1 training now takes 0.1-0.7 s for N = 2-12, and brute force 0.3-1.7 s. Before it, v1 took 70 s at N = 12 and v2 overtook it near N = 11.</li>
+    <li><b>So in the range we can compare, v2 is never the faster engine.</b> It is the only engine above N = 12 only because v1 is capped there (<code>sim.MAX_EXACT_DECISIONS</code>). Training now picks v1 automatically wherever it is cheaper.</li>
+    <li><b>What this means:</b> the scaling claim for v2 is untested rather than refuted. It needs circuits with more decisions than exact enumeration can handle, and the cap first needs lifting to find where that is.</li>
+  </ul>
+  <div class="review"><label>Notes on E1</label><textarea data-note="e1"></textarea></div>
+</section>
+
+<section class="exp" id="e2">
+  <div class="kicker">E2 &middot; <code>experiments/robustness.py</code>, <code>search.decode</code></div>
+  <h2>Robustness, and decoding trained probabilities into schedules</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>H1 from the progress report: trained schedules keep matching brute force on larger generated circuits, including coupled ones. Added after the first run: a better decoding step (samples from r plus single-flip local search) fixes the misses that plain rounding at 0.5 causes.</div>
+    <div class="l">Setup</div><div>756 runs per benchmark: 21 &lambda;a &times; 4 noise scales &times; 9 starting points (zero, 5 random, all +2, all &minus;2, alternating), 300 Adam steps, plus a grid over the &beta; schedule, learning rate and steps.</div>
+    <div class="l">Verdict</div><div><span class="tag good">supported, with decoding</span></div>
+  </div>
+  <div class="scroll"><table class="sortable"><thead><tr><th>benchmark</th><th>N</th><th>rounding optimal</th><th>decode optimal</th><th>misses outside &plusmn;15% band (rounding &rarr; decode)</th><th>max excess J (rounding &rarr; decode)</th><th>decode exact evaluations (mean)</th><th>brute force evaluations</th></tr></thead><tbody>
+  {{ROBUST}}
+  </tbody></table></div>
+  <figure><img class="fig" src="{{IMG:robustness.png}}" alt="Robustness"><figcaption>Optimal fraction by starting point and by hyperparameters.</figcaption></figure>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li><b>Why plain rounding failed on overlap circuits.</b> Freeing A or B lowers the peak equally, so the relaxation only constrains r<sub>A</sub> + r<sub>B</sub> &asymp; 1. From a symmetric start with no noise (fidelity is 1 for every schedule, so it gives no gradient), both settle near 0.48 and round to "hold". Noiseless overlap8 was optimal in 0.84 of runs.</li>
+    <li><b>Decoding fixes it at little cost.</b> Scoring the rounded schedule, 16 samples from Bernoulli(r) and single-flip neighbours takes about 13 exact evaluations, against 256-512 for brute force. Misses outside the band fall from 49 to 0 and the worst excess cost from 0.123 to 0.004.</li>
+    <li><b>The remaining misses are a different kind.</b> On chains (17 runs) brute force frees every scratch gap at once to lower the peak; no single flip helps, so decoding cannot reach it. All are within 15% of a flip point.</li>
+    <li><b>An earlier explanation was refuted.</b> Runs that freed one gap too many were not caused by the SmoothMax peak penalty: a sharper &beta; fixed none, while decoding fixed all 31. Some noisy near-threshold misses come instead from the depth term adding per-gap costs, while freeing two gaps together adds more layers than the sum.</li>
+    <li><b>Hyperparameters barely matter:</b> 0.933-0.958 optimal over the whole &beta; &times; learning rate &times; steps grid.</li>
+  </ul>
+  <div class="review"><label>Notes on E2</label><textarea data-note="e2"></textarea></div>
+</section>
+
+<section class="exp" id="e3">
+  <div class="kicker">E3 &middot; <code>experiments/beyond_brute_force.py</code>, <code>search.py</code></div>
+  <h2>Beyond brute force: gradient method against greedy and random restarts</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>H3: greedy is competitive while N is small, but the gradient method pays off once brute force is out of reach.</div>
+    <div class="l">Setup</div><div>7 benchmarks with N = 12-20; 4 noise scales &times; &lambda;a &isin; {0.04, 0.1, 0.25, 0.6}; 100 Adam steps then decode. Baselines: greedy (best single flip from hold-all until none helps), and best-of-k random starts each followed by local search, given either decode's evaluation budget or the whole pipeline's cost including training. Reference: exhaustive search for N &le; 13, otherwise the best schedule any method found.</div>
+    <div class="l">Verdict</div><div><span class="tag warn">partly supported</span></div>
+  </div>
+  <div class="scroll"><table class="sortable"><thead><tr><th>benchmark</th><th>N</th><th>rounding</th><th>decode</th><th>greedy</th><th>restarts, decode's budget</th><th>restarts, pipeline's budget</th><th>pipeline cost (eval. equiv.)</th><th>greedy cost (evals)</th></tr></thead><tbody>
+  {{BEYOND}}
+  </tbody></table></div>
+  <div style="font-size:12.5px;color:var(--muted)">Share of the 16 settings per benchmark where each method reaches the reference cost J.</div>
+  <figure><img class="fig" src="{{IMG:beyond_brute_force.png}}" alt="Beyond brute force"><figcaption>Top: share of settings at the reference J. Bottom: cost in exact evaluations; hatched = training converted to evaluation equivalents; dotted = 2<sup>N</sup>.</figcaption></figure>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li><b>Where gradients win:</b> above the flip point (&lambda;a &ge; 0.25), lowering the peak needs several gaps freed together. Greedy starts from hold-all, sees no single flip that lowers the peak, and stops: all 53 of its misses end at a higher peak, with excess cost up to 0.48. The relaxation moves all decisions at once and finds the joint move.</li>
+    <li><b>Training does most of the work.</b> Plain rounding of the trained probabilities already reaches the reference on 6 of 7 benchmarks; decoding is needed only on overlap13 (0.62 &rarr; 1.00).</li>
+    <li><b>Where it does not:</b> below the flip point greedy ties it at 1-3% of the cost. And given the same total compute as training plus decoding, random-restart local search ties it on 5 of 7 benchmarks (it loses on chain16 and overlap15).</li>
+    <li><b>What this means for the claim.</b> The gradient method is reliable and handles joint decisions that defeat greedy, but it is not clearly more efficient than generic stochastic search on these circuits. The honest claim is reliability and a principled noise-aware objective, not speed.</li>
+    <li><b>Caveats:</b> above N = 13 the reference is the best found, not a proven optimum. This experiment ran before the fast all-schedule evaluator: its exhaustive search scored schedules one at a time (367 s at N = 13), and its N = 12 training used the slower v1. With the new evaluator, exhaustive search at N = 12 takes about 1 s (E1), so "beyond brute force" now starts at a larger N than this experiment assumed. The schedules found and the comparison with greedy are unaffected.</li>
+  </ul>
+  <div class="review"><label>Notes on E3</label><textarea data-note="e3"></textarea></div>
+</section>
+
+<section class="exp" id="e4">
+  <div class="kicker">E4 &middot; <code>experiments/log_fidelity.py</code></div>
+  <h2>&minus;log F instead of 1 &minus; F</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>H2: with &minus;log F, which treats errors as adding up, the flip point rises steadily with noise. Under 1 &minus; F it falls at high noise (chain10: 0.256, 0.196, 0.145 at s = 0.5, 1, 2), which implies freeing more aggressively as hardware gets worse.</div>
+    <div class="l">Setup</div><div>Exact flip points from brute-force tables at s from 0 to 8 under both losses, and the full trained &lambda;a sweep under &minus;log F.</div>
+    <div class="l">Verdict</div><div><span class="tag good">supported where F &ge; 0.1</span> <span class="tag bad">not over all noise</span></div>
+  </div>
+  <figure><img class="fig" src="{{IMG:log_fidelity.png}}" alt="-log F flip points"><figcaption>First flip point against noise under 1 &minus; F (blue) and &minus;log F (orange). Shaded: the hold-all fidelity is below 0.1.</figcaption></figure>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li>Under 1 &minus; F the fidelity gap between holding and freeing shrinks as both fidelities fall toward 0, so the flip point turns over around s = 0.5-1 on every benchmark. Under &minus;log F the gap is a ratio, which keeps growing: the flip point rises on 6 / 6 benchmarks while F &ge; 0.1, also on a fine noise grid.</li>
+    <li>It turns over only near the fidelity floor (shaded), where the circuit output is close to random and the comparison stops meaning much.</li>
+    <li>Training under &minus;log F stays reliable: 457 / 504 runs optimal, against 448 / 504 under 1 &minus; F on the same grid.</li>
+    <li><b>Recommendation:</b> report results under &minus;log F, or both. It gives the intuitive behaviour that worse hardware makes extra gates more expensive.</li>
+  </ul>
+  <div class="review"><label>Notes on E4</label><textarea data-note="e4"></textarea></div>
+</section>
+
+<section class="exp" id="e5">
+  <div class="kicker">E5 &middot; <code>experiments/noise_axes.py</code></div>
+  <h2>Gate error and idle decay varied separately</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>The decision is driven by the ratio of idle decay (the cost of holding) to gate error (the cost of freeing). The noise scale s moves both together, so it never varies the quantity that should matter.</div>
+    <div class="l">Setup</div><div>A 13 &times; 13 grid of gate-error scale &times; idle-decay scale (each 0.125-8&times;), exact flip points and optimal schedules on every benchmark.</div>
+    <div class="l">Verdict</div><div><span class="tag bad">not supported</span></div>
+  </div>
+  <figure><img class="fig" src="{{IMG:noise_axes_flips.png}}" alt="Flip points over the noise grid"><figcaption>First flip point over gate-error scale (vertical) and idle-decay scale (horizontal).</figcaption></figure>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li>The ratio explains only 15-38% of the variation in flip points, against 35-85% for overall noise strength. It is the best single predictor on 0 of 6 benchmarks.</li>
+    <li><b>The premise was wrong:</b> idle decay raises the flip point, making freeing <i>less</i> attractive. Freeing adds layers, and every qubit decays in every layer, so freeing does not escape idle noise; a freed ancilla resting in |0&rang; is the only saving.</li>
+    <li>The cheapest-qubit schedule is the same across the whole grid on 5 of 6 benchmarks. Only overlap8 switches between two equivalent schedules.</li>
+    <li>For the report: hold-or-free is mostly a depth trade-off, and noise mainly sets how much each extra layer costs.</li>
+  </ul>
+  <div class="review"><label>Notes on E5</label><textarea data-note="e5"></textarea></div>
+</section>
+
+<section class="exp" id="e6">
+  <div class="kicker">E6 &middot; <code>experiments/noise_aware.py</code></div>
+  <h2>Does noise-awareness change which schedule is chosen?</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>H4, tested without Reqomp: at a fixed peak, the schedule that is best under noise differs from what a noiseless objective (minimum depth or minimum two-qubit gates) picks, by a measurable fidelity margin. If not, a noise-unaware method with a recalibrated threshold would do as well.</div>
+    <div class="l">Setup</div><div>From exact tables over 5 noise scales plus the E5 grid: for each peak level, compare the best noisy schedule with the noiseless objective's choices (its tie set). A gain counts if it is at least 0.005 in fidelity while the noiseless pick still has F &ge; 0.1.</div>
+    <div class="l">Verdict</div><div><span class="tag warn">weakly supported, overlap only</span></div>
+  </div>
+  <figure><img class="fig" src="{{IMG:noise_aware.png}}" alt="Noise-aware gain"><figcaption>Fidelity gained by the noise-aware choice over the minimum-depth choices, at the lowest peak that offers a choice.</figcaption></figure>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li>On toy, bench2 and both chains, the noise-aware and noiseless choices coincide in practice: no gain of 0.005 or more.</li>
+    <li>On overlap8 and overlap9, 61 comparisons gain at least 0.005 by picking among schedules the noiseless objective considers tied (39 on overlap8, 22 on overlap9). Only one case, on overlap9, needs a schedule outside the tie set. The largest gain is 0.017.</li>
+    <li>So noise mostly acts as a tie-breaker and sets the &lambda;a threshold. The case for a noise-aware objective rests on getting the threshold right (E4) rather than on choosing different schedules.</li>
+  </ul>
+  <div class="review"><label>Notes on E6</label><textarea data-note="e6"></textarea></div>
+</section>
+
+<section class="exp" id="e7">
+  <div class="kicker">E7 &middot; <code>experiments/sensitivity.py</code></div>
+  <h2>Depth weight &lambda;d and budget mode</h2>
+  <div class="hyp">
+    <div class="l">Questions</div><div>Two open questions from the spec: how much does the depth weight matter (fixed at 0.01 so far), and is budget mode (penalize only peaks above B) usable? Hypothesis: training keeps finding the optimum as both change.</div>
+    <div class="l">Setup</div><div>&lambda;d &isin; {0, 0.005, 0.01, 0.02, 0.05} on all six brute-forceable benchmarks; budget B from 0.5 to 3.5 against brute force under the same budget objective.</div>
+    <div class="l">Verdict</div><div><span class="tag good">mostly supported</span></div>
+  </div>
+  <div class="tabs" data-tabs="sens">
+    <button class="on" data-show="sens-ld">&lambda;d sweep</button>
+    <button data-show="sens-b">budget mode</button>
+  </div>
+  <div id="sens-ld"><figure><img class="fig" src="{{IMG:sensitivity_lam_d.png}}" alt="lambda_d sensitivity"><figcaption>First brute-force flip point against &lambda;d, per noise scale.</figcaption></figure></div>
+  <div id="sens-b" hidden><figure><img class="fig" src="{{IMG:sensitivity_budget.png}}" alt="Budget mode"><figcaption>Peak chosen against budget B. Markers: trained. Dashed: brute force.</figcaption></figure></div>
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li>Flip points move linearly with &lambda;d, with slope equal to the extra depth of the schedule flipped to. This follows from the objective being linear, so it is a sanity check, not a finding. The useful point: on deep circuits (chain10, +14 layers) the depth term, not noise, sets where freeing pays off.</li>
+    <li>Training stays optimal on at least 95% of each sweep, except noiseless overlap circuits (the tie later fixed by decoding in E2).</li>
+    <li>Budget mode is optimal in 74 / 96 runs. At B = 1.5 brute force accepts overshooting the soft budget to keep fidelity and training does not, so the penalty is too soft to act as a hard budget.</li>
+  </ul>
+  <div class="review"><label>Notes on E7</label><textarea data-note="e7"></textarea></div>
+</section>
+
+<section class="exp" id="e8">
+  <div class="kicker">E8 &middot; <code>reqomp_adapter/</code></div>
+  <h2>Reqomp baseline</h2>
+  <div class="hyp">
+    <div class="l">Hypothesis</div><div>H4 as originally planned: against Reqomp (Paradis et al. 2024), a published gate-minimizing uncomputation tool, our noise-aware objective chooses differently when schedules use the same qubits but differ in noise exposure.</div>
+    <div class="l">Setup</div><div>Reqomp run at every qubit budget on all six brute-forceable benchmarks, outputs converted to our gates and scored on our noise model (relative-phase Toffolis scored as Toffolis).</div>
+    <div class="l">Verdict</div><div><span class="tag warn">inconclusive</span></div>
+  </div>
+  <div class="tabs" data-tabs="rq">{{RQ_TABS}}</div>
+  {{RQ_TABLES}}
+  <h3>Discussion</h3>
+  <ul class="tight">
+    <li><b>Toy:</b> Reqomp wins at 7 qubits (depth 7, F 0.561 at s = 1, against our depth 9, F 0.475) by reordering commuting gates. Our method keeps the gate order fixed and only decides hold or free.</li>
+    <li><b>Everywhere else</b> Reqomp reports "dependencies too complex" and falls back to lazy uncomputation. Its output then ignores the budget, uses as many or more qubits than our hold-and-reassign baseline, and has lower fidelity.</li>
+    <li>That makes the comparison uninformative about noise-awareness; E6 answers that question directly instead.</li>
+  </ul>
+  <div class="review"><label>Notes on E8</label><textarea data-note="e8"></textarea></div>
+</section>
+
+<section id="caveats">
+  <div class="kicker">Wrap-up</div>
+  <h2>Caveats to disclose</h2>
+  <details open><summary>Benchmarks are synthetic</summary>The chain and overlap families were built for this study, and their gaps are derived by a simplified analysis, not Reqomp's. The overlap family's exact ties come partly from its symmetric construction.</details>
+  <details><summary>Robustness and sensitivity train with the exact engine</summary>They use fidelity tables from brute force rather than v2; a v2 spot check matched to 1e-15 on every benchmark.</details>
+  <details><summary>Above N = 13 there is no proven optimum</summary>E3's reference beyond exhaustive search is the best schedule any method found.</details>
+  <details><summary>The brute-force line has moved</summary>The fast all-schedule evaluator brings exhaustive search at N = 12 to about 1 s. It is currently capped at N = 12 (<code>sim.MAX_EXACT_DECISIONS</code>), so how far exact search now reaches is untested. E3's costs predate it; its schedules are unaffected.</details>
+  <details><summary>Fixed gate order</summary>The method never reorders commuting gates, which is the whole of Reqomp's advantage on the toy.</details>
+  <details><summary>Noise parameters are the spec's defaults</summary>Not yet replaced by a cited device backend.</details>
+  <div class="review"><label>Notes on caveats</label><textarea data-note="caveats"></textarea></div>
+</section>
+
+<section id="next">
+  <div class="kicker">Wrap-up</div>
+  <h2>What is left</h2>
+  <ul class="tight">
+    <li><b>Decide the fidelity loss for the final report.</b> E4 favours &minus;log F; the headline tables currently use 1 &minus; F.</li>
+    <li><b>Frame the central claim around E3:</b> reliability on joint decisions and a noise-aware objective, not speed over stochastic search.</li>
+    <li><b>Measure where exact search actually stops.</b> Lift the N = 12 cap on the fast evaluator and time it at N = 14-20. If it stays cheap, E1 and E3 need larger circuits to show any advantage for v2 and for gradient search.</li>
+    <li><b>Optional:</b> rerun E3 with the fast evaluator to refresh its cost columns; cite device noise numbers; reordering commuting gates (deferred).</li>
+    <li><b>Final website, presentation and demo</b> (December 17).</li>
+  </ul>
+  <div class="review"><label>Notes on what is left</label><textarea data-note="next"></textarea></div>
+</section>
+</main>
+</div>
+<div class="lightbox" id="lb"><img alt=""></div>
+<script>
+const KEY="ancilla-final-report-notes-v2";
+const notes=JSON.parse(localStorage.getItem(KEY)||"{}");
+document.querySelectorAll("textarea[data-note]").forEach(t=>{
+  t.value=notes[t.dataset.note]||"";
+  t.addEventListener("input",()=>{notes[t.dataset.note]=t.value;localStorage.setItem(KEY,JSON.stringify(notes));});
+});
+document.getElementById("copyNotes").onclick=()=>{
+  const out=Object.entries(notes).filter(([,v])=>v.trim()).map(([k,v])=>"## "+k+"\n"+v.trim()).join("\n\n");
+  navigator.clipboard.writeText(out||"(no notes)").then(()=>{document.getElementById("copied").textContent=out?"Copied.":"No notes yet.";});
+};
+document.getElementById("clearNotes").onclick=()=>{
+  if(!confirm("Clear all notes?"))return;
+  Object.keys(notes).forEach(k=>delete notes[k]);localStorage.removeItem(KEY);
+  document.querySelectorAll("textarea[data-note]").forEach(t=>t.value="");
+};
+document.querySelectorAll("[data-tabs]").forEach(group=>{
+  const btns=[...group.querySelectorAll("button")];
+  btns.forEach(b=>b.onclick=()=>{
+    btns.forEach(x=>{x.classList.toggle("on",x===b);document.getElementById(x.dataset.show).hidden=x!==b;});
+  });
+});
+document.querySelectorAll("table.sortable").forEach(tbl=>{
+  tbl.querySelectorAll("th").forEach((th,i)=>{
+    if(th.classList.contains("nosort"))return;
+    let asc=true;
+    th.onclick=()=>{
+      const rows=[...tbl.tBodies[0].rows];
+      const val=r=>{const s=r.cells[i].dataset.v??r.cells[i].textContent;const n=parseFloat(s);return isNaN(n)?s:n;};
+      rows.sort((a,b)=>{const x=val(a),y=val(b);return (x>y?1:x<y?-1:0)*(asc?1:-1);});
+      rows.forEach(r=>tbl.tBodies[0].appendChild(r));asc=!asc;
+    };
+  });
+});
+const lb=document.getElementById("lb");
+document.querySelectorAll("img.fig").forEach(img=>img.onclick=()=>{lb.querySelector("img").src=img.src;lb.style.display="flex";});
+lb.onclick=()=>lb.style.display="none";
+const links=[...document.querySelectorAll("nav a")];
+const obs=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id));}),{rootMargin:"-40% 0px -55% 0px"});
+document.querySelectorAll("section").forEach(s=>obs.observe(s));
+</script>
+</body>
+</html>
