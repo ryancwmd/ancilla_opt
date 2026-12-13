@@ -44,6 +44,12 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
 - [x] Experiments (each has `--quick`, tested in `tests/test_experiments.py`):
   `experiments/scaling.py`, `robustness.py`, `sensitivity.py` write `results/<name>.{json,md}` and figures.
 - [x] C1-C2: Reqomp runs on every benchmark (`reqomp_adapter/README.md`); C3 acceptance via `analyze.py`.
+- [x] S (`[S]` in NOTES.md): `search.py` decodes trained r (`decode`, the default in `integration.py` and
+  `robustness.py`, still 84/84) and adds `greedy` / restarts baselines. Decode lifts overlap8/9 from
+  0.938/0.927 to 0.992/0.966 optimal.
+  - `experiments/beyond_brute_force.py [--jobs 3]` (2.6 h at full size) compares them on
+    `circuits.LARGE_BENCHMARKS` (N = 12-20) and writes `results/beyond_brute_force.{json,md}` and figures.
+  - Trained + decode reaches the reference J in 112/112 settings. Greedy reaches it in 50-56%.
 
 ## Module quick reference
 
@@ -73,6 +79,15 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
   - `reqomp_adapter/run_reqomp.py` runs in Reqomp's venv, and `reqomp_adapter/score.py` writes
     `reqomp_adapter/results/<p>.json` (`runs` with `budget`, `qubits`, `depth`, `two_qubit_equiv`,
     `fidelity_<s>`), which `integration.py` reads.
+- **S**: `search.FidelityStore(p, noise, table=None)` caches exact metrics per schedule.
+  - `search.decode(p, r, noise, lam_a, lam_d, samples=16, seed=0, store=None)` turns trained r into a schedule
+    (rounding plus Bernoulli(r) samples, then single-flip local search from the rounded d and the best sample).
+  - `search.greedy`, `search.local_search_restarts(..., k, seed, budget)` and `search.exhaustive` cover the
+    other searches.
+  - Each returns `SearchResult(d, J, evaluations, seconds)`, with `evaluations` = distinct schedules scored
+    exactly.
+  - `circuits.LARGE_BENCHMARKS` maps chain12/16/20 and overlap12/13/15/19 to builders. They are kept out of
+    `BENCHMARKS`, which `experiments/benchmarks.py` brute-forces.
 - Noise objects are duck-typed in B's code: anything with `p1`, `p2`, `p3`, `t_layer_us`, `T1_us`, `T2_us`.
 - **N** (noise studies): `NoiseParams.scaled_axes(gate, inv_t1, inv_t2)`; `fidelity_loss="1-F"|"-logF"` on the
   loss, training and `baselines` objective and flip functions.

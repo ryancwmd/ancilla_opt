@@ -1,4 +1,8 @@
-"""Integration: train on a benchmark Problem, round, evaluate exactly, compare.
+"""Integration: train on a benchmark Problem, decode, evaluate exactly, compare.
+
+Trained r becomes a schedule through search.decode (rounding plus Bernoulli(r)
+samples, then single-flip local search, scored on the brute-force table);
+plain 0.5 rounding is kept as a reported comparison.
 
     uv run python experiments/integration.py [--problem toy|bench2] [--backend auto|a|reference]
                                              [--steps 300] [--no-train] [--quick] [--lam-d 0.01]
@@ -29,6 +33,7 @@ from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, ROOT, SE
 
 import baselines as B
 import evaluate as E
+import search as S
 
 TRAIN_LAMS = (0.01, 0.1, 1.0)
 TRAIN_SCALES = (0.0, 1.0)
@@ -135,10 +140,16 @@ def sweep(train_mod, p, scales, lams, lam_d, steps) -> tuple[dict, dict]:
             {k: v.get("method") for k, v in runs.items()})
 
 
-def mismatch_report(lams, r_final, table, flips, lam_d) -> list[dict]:
+def decode_sweep(p, noise, simulator, table, lams, r_final, lam_d) -> list:
+    """search.decode for every lam_a, scored against the brute-force table's own fidelities."""
+    store = S.FidelityStore(p, noise, simulator, table=table)
+    return [S.decode(p, r, noise, lam, lam_d, store=store) for lam, r in zip(lams, r_final)]
+
+
+def mismatch_report(lams, schedules, r_final, table, flips, lam_d) -> list[dict]:
     out = []
-    for lam, r in zip(lams, r_final):
-        d = E.round_decisions(r)
+    for lam, d, r in zip(lams, schedules, r_final):
+        d = tuple(d)
         bf = B.argmin_table(table, lam, lam_d)["d"]
         if d != bf:
             near = any(abs(lam - f["lam_a"]) <= BAND_REL * f["lam_a"] for f in flips)
@@ -304,19 +315,28 @@ def main():
         sweep_seconds = time.time() - t0
         print("sweep: %d noise scales x %d lam_a via train.sweep_lambda, engine %s (%.1fs)"
               % (len(NOISE_SCALES), len(SWEEP_LAMS), sorted(set(engines.values())), sweep_seconds))
+        rounding_mismatches = {}
         for s in NOISE_SCALES:
             r_final = r_by_scale[str(s)]
+            rounded = [E.round_decisions(r) for r in r_final]
+            decoded = decode_sweep(p, make_noise(s), simulator, tables[str(s)], SWEEP_LAMS, r_final, args.lam_d)
             sweeps[str(s)] = {"r_final": r_final.tolist(), "method": "train.sweep_lambda",
-                              "engine": engines[str(s)], "sweep_seconds": sweep_seconds,
-                              "rounded": [E.round_decisions(r) for r in r_final]}
-            mismatches[str(s)] = mismatch_report(SWEEP_LAMS, r_final, tables[str(s)], flips[str(s)], args.lam_d)
-            print("sweep s=%g: %d mismatches with brute force, %d outside the band"
-                  % (s, len(mismatches[str(s)]), sum(not m["near_threshold"] for m in mismatches[str(s)])))
+                              "engine": engines[str(s)], "sweep_seconds": sweep_seconds, "rounded": rounded,
+                              "decoded": [res.d for res in decoded],
+                              "decode_evaluations": [res.evaluations for res in decoded]}
+            mismatches[str(s)] = mismatch_report(SWEEP_LAMS, sweeps[str(s)]["decoded"], r_final, tables[str(s)],
+                                                 flips[str(s)], args.lam_d)
+            rounding_mismatches[str(s)] = mismatch_report(SWEEP_LAMS, rounded, r_final, tables[str(s)],
+                                                          flips[str(s)], args.lam_d)
+            print("sweep s=%g: decode %d mismatches with brute force (%d outside the band), rounding %d, "
+                  "decode evaluations max %d"
+                  % (s, len(mismatches[str(s)]), sum(not m["near_threshold"] for m in mismatches[str(s)]),
+                     len(rounding_mismatches[str(s)]), max(sweeps[str(s)]["decode_evaluations"])))
         plot_sweep(sweeps, flips, cfg, FIGURES / ("%s_lambda_sweep.png" % name))
-        out.update(training=training, sweep=sweeps, mismatches=mismatches)
+        out.update(training=training, sweep=sweeps, mismatches=mismatches, rounding_mismatches=rounding_mismatches)
         bad = [(s, m) for s, ms in mismatches.items() for m in ms if not m["near_threshold"]]
         if bad:
-            print("WARNING: trained-and-rounded schedules disagree with brute force outside the band "
+            print("WARNING: trained-and-decoded schedules disagree with brute force outside the band "
                   "(instructions.md says stop and report):")
             for s, m in bad:
                 print("  s=%s lam_a=%.4f trained %s brute force %s r=%s" % (s, m["lam_a"], m["trained"],

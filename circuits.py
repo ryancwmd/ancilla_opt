@@ -440,6 +440,44 @@ def overlap9() -> Problem:
     return overlap("ZYX", "overlap9")
 
 
+def chain12() -> Problem:
+    """Chain with 12 gaps: 6 scratch gaps, 6 data-only gaps, 12 qubits."""
+    return chain(chain_pattern(12), "chain12")
+
+
+def chain16() -> Problem:
+    """Chain with 16 gaps: 6 scratch gaps, 10 data-only gaps, 12 qubits."""
+    return chain(chain_pattern(16), "chain16")
+
+
+def chain20() -> Problem:
+    """Chain with 20 gaps: 6 scratch gaps, 14 data-only gaps, 12 qubits."""
+    return chain(chain_pattern(20), "chain20")
+
+
+def overlap12() -> Problem:
+    """Overlap family with blocks YYYY: four v2 groups of 3 overlapping decisions, 11 qubits."""
+    return overlap("YYYY", "overlap12")
+
+
+def overlap13() -> Problem:
+    """Overlap family with blocks YZYZY: v2 groups of 3, 5 and 5 decisions, 12 qubits."""
+    return overlap("YZYZY", "overlap13")
+
+
+def overlap15() -> Problem:
+    """Overlap family with blocks YYYYY: five v2 groups of 3 decisions, 12 qubits."""
+    return overlap("YYYYY", "overlap15")
+
+
+def overlap19() -> Problem:
+    """Overlap family with blocks YYYYYII: five groups of 3 decisions with a scratch ancilla, then two data-only
+    blocks of 2 decisions each, 12 qubits."""
+    return overlap("YYYYYII", "overlap19")
+
+
 BENCHMARKS = {"toy": toy, "bench2": bench2, "chain6": chain6, "chain10": chain10, "overlap8": overlap8,
               "overlap9": overlap9}
 NEW_BENCHMARKS = ("chain6", "chain10", "overlap8", "overlap9")
+LARGE_BENCHMARKS = {"chain12": chain12, "chain16": chain16, "chain20": chain20, "overlap12": overlap12,
+                    "overlap13": overlap13, "overlap15": overlap15, "overlap19": overlap19}

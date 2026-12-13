@@ -443,3 +443,129 @@ s = 0.5 between 0.065 and 0.077; s = 1 and 2 between 0.077 and 0.091, consistent
   run-steps on chain12, where it is faster once compiled (0.16 s against 0.69 s at one step) and slower from a
   cold start (9.5 s against 5.0 s).
 - `results/scaling.json` v1 timings predate the faster v1.
+
+## [S] Search-based decoding and the beyond-brute-force test (2026-12-12)
+
+**Built.**
+- **`search.py`.** All searches score the exact J(d) = (1 - F_d) + λa·peak_d + λd·(depth_d - depth_0) of
+  `baselines.brute_force`.
+  - `FidelityStore(p, noise)` simulates each schedule once and can be preloaded from a `schedule_table`.
+  - `Objective(store, λa, λd)` counts the distinct schedules one search scores (its "exact evaluations").
+  - Search functions: `decode`, `greedy`, `local_search_restarts(k, seed, budget)` and `exhaustive` (N <= 16).
+    Each returns `SearchResult(d, J, evaluations, seconds)`.
+  - `seconds` = the search's own time + evaluations × the store's median simulation time. Methods that share a
+    store are therefore timed as if each ran alone, and compile time is charged to none of them.
+- **`decode(p, r, noise, λa, λd, samples=16, seed=0)`.**
+  - Scores the 0.5-rounded d and K Bernoulli(r) draws.
+  - Runs best-improvement single-flip local search from the rounded d and from the best draw, and keeps the
+    better end point.
+  - It is used in `experiments/robustness.py` and `experiments/integration.py`; plain rounding is still
+    reported next to it.
+- **Benchmarks.** `circuits.LARGE_BENCHMARKS`: chain12/16/20 (6 scratch gaps each) and overlap12 (YYYY),
+  overlap13 (YZYZY, groups 3/5/5), overlap15 (YYYYY) and overlap19 (YYYYYII), all on ≤ 12 qubits, saved to
+  `results/problems/`.
+- **`experiments/beyond_brute_force.py`.** Compares five methods per (benchmark, noise scale, λa), with
+  exhaustive search as ground truth for N ≤ 13:
+  - rounding;
+  - trained + `decode`;
+  - `greedy`;
+  - restarts at `decode`'s evaluation budget ("restarts@decode");
+  - restarts at `decode`'s budget plus training converted to evaluation equivalents ("restarts@pipeline").
+  - **Settings.** λa ∈ {0.04, 0.1, 0.25, 0.6}, s ∈ {0, 0.5, 1, 2}, 100 Adam steps from z = 0, `method="auto"`.
+  - **Training cost** = its share of batch wall time / median exact-evaluation time, plus 2^N / runs when v1
+    reuses the exhaustive table.
+
+**Headline numbers.**
+- **Robustness** (`results/robustness.md`; 756 runs per benchmark, all starts; optimal fraction, rounding →
+  decode):
+
+  | benchmark | rounding | decode |
+  | --- | --- | --- |
+  | bench2 | 0.997 | 0.999 |
+  | chain6 | 0.988 | 0.988 |
+  | chain10 | 0.989 | 0.989 |
+  | overlap8 | 0.938 | 0.992 |
+  | overlap9 | 0.927 | 0.966 |
+
+  - **Max excess J** on the overlap family drops from 0.123 to 0.0036.
+  - **Outside the ±15% band**, misses drop from 49 to 0.
+  - **Cost:** decode uses 12.6 exact evaluations on average (max 34) against brute force's 256-512.
+  - **Noiseless overlap8** goes from 0.841 to 1.000 and **noiseless overlap9** from 0.810 to 0.958.
+- **K sweep** (K = 0, 1, 4, 16, 64): decode is never worse than K = 0 by construction.
+  - overlap8: 0.989 at K = 0, 0.992 at K = 16, 1.000 at K = 64 (16.1 evaluations).
+  - overlap9: 0.964, 0.966 and 0.970.
+  - chain6/10 do not move with K.
+  - K = 16 is kept as the default.
+- **Miss types** (decode, all runs):
+  - **chain6 9, chain10 8, bench2 1 are all `joint_peak`.** Brute force frees every scratch gap and reaches a
+    lower peak; rounding holds them all. No single flip lowers the peak, so local search cannot reach it, and
+    samples from a confident r do not either. All of these runs are inside the ±15% band.
+  - **overlap8 6, overlap9 26 are `same_peak`.** They are fidelity or depth trade-offs at the right peak.
+  - The tie type (`single_flip_peak`, 29 rounding misses) is fully removed.
+- **"One too many" misses** (rounding frees a superset of brute force's gaps):
+  - **Excess J 0.02, noiseless, 31 runs:** the training loss at the two discrete schedules prefers brute
+    force's d, both at β = 20 and with the true max. So SmoothMax does not rank the miss higher, and the
+    explanation is not supported. The extra decision stays near r = 0.5 inside the relaxation. β 5 → 50 removes
+    none of them; decode removes all 31.
+  - **Excess J 0.0014-0.0036, noisy and near the threshold, 22 runs:** the surrogate prefers the miss until
+    the exact depth replaces the additive λd·Σ dᵢΔᵢ. Freeing two gaps adds more layers than ΔA + ΔB, so the
+    depth term's additivity causes these misses, not SmoothMax. Decode removes 3, because the fix needs a joint
+    move.
+  - **overlap9, 13 runs** (excess 0.04 and 0.097, at λa 0.077 noiseless and 0.18 at s = 0.5, each within 4% of
+    a flip): rounding frees one gap and brute force holds everything. The surrogate already prefers hold-all,
+    and decode does not reach it, because these are joint two-gap differences.
+- **Integration:** decode matches brute force at 84/84 sweep points on toy and bench2. Decode uses ≤ 2 and ≤ 4
+  evaluations; rounding also had 0 mismatches.
+- **Beyond brute force** (`results/beyond_brute_force.md`, 16 settings per benchmark, 112 in all, 9268 s with
+  3 workers):
+  - **Trained + decode reaches the reference J in 112/112 settings.** That includes 48/48 against exhaustive
+    search at N = 12-13. Above N = 13, the reference is the best J any method found.
+  - **Rounding alone** reaches it everywhere except overlap13 (10/16).
+  - **Greedy** reaches it in 50-56% of settings. All 53 greedy misses are at λa = 0.25 and 0.6, above the
+    flip threshold, and all end at a higher peak, as predicted: from hold-all, freeing one scratch gap never
+    lowers the peak. Greedy's excess J reaches 0.44-0.48.
+  - **restarts@decode** (13-36 evaluations) reaches it in 0-12%.
+  - **restarts@pipeline** (the same total cost as training + decode, 635-5654 evaluation equivalents) ties
+    decode on 5 benchmarks and loses on 2:
+    - chain16 in 8 settings, with excess up to 0.44;
+    - overlap15 in 5 settings, with excess up to 0.0026.
+    - It never beats decode.
+  - **Cost of the gradient method** (training per run + decode):
+    - chain12-20: 635-833 evaluation equivalents (8-16 s);
+    - overlap12 (v1): 1053;
+    - overlap13: 3773 (197 s, against 8192 evaluations and 367 s for exhaustive search);
+    - overlap15: 1094;
+    - overlap19: 5653 (462 s).
+    - Greedy needs 13-21 evaluations (under 1.1 s).
+- **Plain answer.** The gradient method beats greedy exactly where lowering the peak needs several gaps freed
+  at once, which is every setting above the flip threshold (λa ≥ 0.25 here). There greedy is stuck at hold-all
+  with excess J up to 0.48.
+  - It beats random restarts at an equal exact-evaluation budget almost everywhere.
+  - At an equal total compute budget, restarts match it on 5 of 7 benchmarks, and it wins on chain16 and
+    overlap15.
+  - The price is 30-280x greedy's cost and 40-160x its own decoding cost. On overlap13 it costs about half of
+    exhaustive search, and on overlap19 about 1% of 2^19.
+  - Below the flip threshold, hold-all is optimal and greedy ties it at a small fraction of the cost.
+
+**Deviations.**
+- **`decode` descends from both the rounded d and the best sample**, not only from the best of them as the
+  brief says. Descending from the best sample alone was not monotone in K: on overlap8, K = 0 gave 0.989 and
+  K = 16 gave 0.980, because a lower-J sample can lead into a worse basin. The second descent costs about one
+  extra local search.
+- **Large benchmarks are in `circuits.LARGE_BENCHMARKS`**, not `circuits.BENCHMARKS`.
+  `experiments/benchmarks.py` brute-forces every entry of `BENCHMARKS`, and `schedule_table` refuses N > 12.
+- **Part 2 uses 100 Adam steps instead of 300**; robustness shows 100 steps at β 2 → 20 is as good, 0.956.
+  It uses 4 λa values. The run took 2 h 34 min with 3 workers instead of the 60-minute target. The noisy v2
+  training on overlap13 (258 s per run) and overlap19 (611 s per run) dominates, as agreed.
+- **Each (benchmark, noise scale) task runs in one of `--jobs` worker processes.** A first attempt with 6 workers plus a concurrent
+  robustness run was stopped for low system memory.
+
+**What did not work.**
+- **A higher final β does not remove the "one too many" misses** (β 5 → 50 fixes 0 of 31), and the SmoothMax
+  explanation is not supported (above).
+- **More samples do not help the chain `joint_peak` misses.** r is confident (near 0 on every scratch gap), so
+  Bernoulli draws reproduce hold-all, and single flips cannot reach the all-freed optimum. A move that frees
+  every gap covering the peak step together, or a decoder that searches over the peak level directly, would
+  address these.
+- **Changes for the other agent** (`loss.py`, not edited here): an exact or pairwise depth term in place of
+  λd·Σ rᵢΔᵢ would remove the 22 noisy near-threshold "frees more" misses.

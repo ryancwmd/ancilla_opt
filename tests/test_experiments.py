@@ -10,7 +10,8 @@ ROOT = pathlib.Path(__file__).resolve().parents[1]
 
 
 @pytest.mark.parametrize("script,figures", [("scaling", ["{}.png"]), ("robustness", ["{}.png"]),
-                                            ("sensitivity", ["{}_lam_d.png", "{}_budget.png"])])
+                                            ("sensitivity", ["{}_lam_d.png", "{}_budget.png"]),
+                                            ("beyond_brute_force", ["{}.png", "{}_detail.png"])])
 def test_quick_run_writes_results_and_figures(script, figures):
     out = "test_quick_%s" % script
     paths = [ROOT / "results" / ("%s.json" % out), ROOT / "results" / ("%s.md" % out)] + \
@@ -28,6 +29,18 @@ def test_quick_run_writes_results_and_figures(script, figures):
         elif script == "robustness":
             for rec in data["benchmarks"].values():
                 assert rec["summary"]["optimal"] == 1.0 and rec["v2_check"]["same_rounding"]
+                assert rec["summary"]["decode_optimal"] == 1.0
+                assert rec["summary"]["decode_max_evaluations"] <= 2 ** rec["N"]
+        elif script == "beyond_brute_force":
+            for rec in data["benchmarks"].values():
+                for sc in rec["scales"].values():
+                    for run in sc["runs"]:
+                        ms = run["methods"]
+                        assert run["reference"] == "exhaustive"
+                        assert all(m["J"] >= ms["exhaustive"]["J"] - 1e-12 for m in ms.values())
+                        assert ms["decode"]["J"] <= ms["rounding"]["J"] + 1e-12
+                        assert ms["restarts@decode"]["evaluations"] <= ms["decode"]["evaluations"]
+                        assert ms["exhaustive"]["evaluations"] == 2 ** rec["N"]
         else:
             rows = [r for rec in data["benchmarks"].values() for rs in rec["budget"].values() for r in rs]
             assert rows and all(r["optimal"] for r in rows)
