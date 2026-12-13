@@ -64,8 +64,9 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
   - `noise.NoiseParams` with `.none()`, `.scaled(s)`.
   - `train.train(p, noise, lam_a, ..., method="auto", z0=None, init_std=0, out=None)` returns
     `TrainResult(z, r, history, config)`. `config["method"]` records the engine used.
-  - `method="auto"` takes the cheaper engine by `train.method_costs(p, steps, runs)`: v1 costs 2^N; v2 costs
-    0.4 × steps × runs × branches per evaluation. Pass `"v1"` or `"v2"` to choose explicitly.
+  - `method="auto"` takes the cheaper engine by `train.method_costs(p, steps, runs)`, counted in v2
+    branch-steps: v1 is `TABLE_SCHEDULE_COST` (0.05) per schedule, v2 is steps x runs x branches per evaluation.
+    Pass `"v1"` or `"v2"` to choose explicitly.
   - `train.train_batch(p, noise, lam_as, z0s, ..., engine=None)` trains a batch of runs; a given engine is used
     as is.
   - `train.sweep_lambda(p, base_noise, scales, lam_as, method="auto")` returns `{"runs": {"<s>": {"r": ...}}}`.
@@ -93,8 +94,6 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
   loss, training and `baselines` objective and flip functions.
   - `sim.schedule_fidelities(p, noise)` gives all 2^N F_d fast (meet-in-the-middle over the plan);
     `baselines.schedule_table` uses it when given `sim.run_discrete`.
-  - `train.method_costs` counts in v2 branch-steps: v1 is `TABLE_SCHEDULE_COST` (0.05) per schedule, v2 is
-    steps x runs x branches (this supersedes the 2^N and 0.4 figures in the A bullet).
   - `experiments/noise_tables.py`: `table(name, noise)` gives benchmark rows for noise sweeps.
   - `experiments/noise_axes.py`, `noise_aware.py`, `log_fidelity.py` (each `--quick`, `--out`) write
     `results/<name>.{json,md}` and figures.
