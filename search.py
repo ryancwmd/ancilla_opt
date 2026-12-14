@@ -1,6 +1,7 @@
 """Discrete search over schedules, scored with the exact objective.
 
-J(d) = (1 - F_d) + lam_a * peak_d + lam_d * (depth_d - depth_0), as baselines.brute_force defines it.
+J(d) = (1 - F_d) + lam_a * peak_d + lam_d * (depth_d - depth_0), as baselines.brute_force defines it, with
+-log F_d in place of 1 - F_d for fidelity_loss="-logF".
 
 FidelityStore(problem, noise)            -> exact F_d, peak and depth per schedule, each simulated once
 decode(problem, r, noise, lam_a, ...)    -> trained probabilities to a schedule: rounding, Bernoulli(r)
@@ -22,6 +23,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+import baselines as B
 import evaluate as E
 import sim
 
@@ -79,18 +81,18 @@ class FidelityStore:
 class Objective:
     """J(d) for one lam_a over a FidelityStore, recording which schedules this search scored."""
 
-    def __init__(self, store: FidelityStore, lam_a: float, lam_d: float = 0.01):
+    def __init__(self, store: FidelityStore, lam_a: float, lam_d: float = 0.01, fidelity_loss: str = "1-F"):
         self.store = store
         self.lam_a = float(lam_a)
         self.lam_d = float(lam_d)
+        self.fidelity_loss = fidelity_loss
         self.seen = {}
 
     def __call__(self, d) -> float:
         d = tuple(int(x) for x in d)
         if d not in self.seen:
-            m = self.store.metrics(d)
-            self.seen[d] = ((1.0 - m["fidelity"]) + self.lam_a * m["peak_ancillas"]
-                            + self.lam_d * (m["depth"] - self.store.depth0))
+            self.seen[d] = B.objective(self.store.metrics(d), self.store.depth0, self.lam_a, self.lam_d,
+                                       self.fidelity_loss)
         return self.seen[d]
 
     @property
@@ -160,11 +162,12 @@ def local_search(obj: Objective, d0, budget: int | None = None) -> tuple[tuple, 
 
 
 def decode(problem, r, noise, lam_a: float, lam_d: float = 0.01, samples: int = DEFAULT_SAMPLES, seed: int = 0,
-           store: FidelityStore | None = None, simulator=sim.run_discrete) -> SearchResult:
+           store: FidelityStore | None = None, simulator=sim.run_discrete,
+           fidelity_loss: str = "1-F") -> SearchResult:
     """Schedule from trained probabilities r: score the 0.5-rounded d and `samples` draws from Bernoulli(r)
     (numpy seed `seed`), then local_search from the rounded d and from the best draw, and keep the better
     end point. The result is never worse than local search from rounding alone (samples = 0)."""
-    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d)
+    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d, fidelity_loss)
     clock = _Clock(obj)
     r = np.asarray(r, dtype=float).reshape(-1)
     rounded = E.round_decisions(r)
@@ -182,9 +185,9 @@ def decode(problem, r, noise, lam_a: float, lam_d: float = 0.01, samples: int = 
 
 
 def greedy(problem, noise, lam_a: float, lam_d: float = 0.01, store: FidelityStore | None = None,
-           simulator=sim.run_discrete) -> SearchResult:
+           simulator=sim.run_discrete, fidelity_loss: str = "1-F") -> SearchResult:
     """From hold-all, apply the single flip that lowers J most until none does."""
-    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d)
+    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d, fidelity_loss)
     clock = _Clock(obj)
     d, J, moves = local_search(obj, E.zeros(problem))
     return SearchResult(d, J, obj.evaluations, clock.seconds(), {"moves": moves})
@@ -192,13 +195,13 @@ def greedy(problem, noise, lam_a: float, lam_d: float = 0.01, store: FidelitySto
 
 def local_search_restarts(problem, noise, lam_a: float, lam_d: float = 0.01, k: int | None = 8, seed: int = 0,
                           budget: int | None = None, store: FidelityStore | None = None,
-                          simulator=sim.run_discrete) -> SearchResult:
+                          simulator=sim.run_discrete, fidelity_loss: str = "1-F") -> SearchResult:
     """Best of k uniform random starts, each followed by local_search. With `budget`, restarts continue
     (up to k, or without limit for k=None) while fewer than `budget` schedules have been scored, and the
     last descent stops at the budget."""
     if k is None and budget is None:
         raise ValueError("local_search_restarts needs k or budget")
-    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d)
+    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d, fidelity_loss)
     clock = _Clock(obj)
     rng = np.random.default_rng(seed)
     N = len(problem.decisions)
@@ -215,13 +218,13 @@ def local_search_restarts(problem, noise, lam_a: float, lam_d: float = 0.01, k: 
 
 
 def exhaustive(problem, noise, lam_a: float, lam_d: float = 0.01, store: FidelityStore | None = None,
-               simulator=sim.run_discrete) -> SearchResult:
+               simulator=sim.run_discrete, fidelity_loss: str = "1-F") -> SearchResult:
     """Argmin of J over all 2^N schedules; exact ties go to the earlier one in binary counting order,
     as in baselines.argmin_table."""
     N = len(problem.decisions)
     if N > MAX_EXHAUSTIVE_DECISIONS:
         raise ValueError("exhaustive search refuses N = %d (limit %d)" % (N, MAX_EXHAUSTIVE_DECISIONS))
-    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d)
+    obj = Objective(_store(problem, noise, store, simulator), lam_a, lam_d, fidelity_loss)
     clock = _Clock(obj)
     best = None
     for d in itertools.product((0, 1), repeat=N):

@@ -14,6 +14,8 @@ import pathlib
 import subprocess
 import sys
 
+import numpy as np
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
@@ -24,6 +26,12 @@ RESULTS = ROOT / "results"
 FIGURES = ROOT / "figures"
 NOISE_SCALES = (0.0, 0.5, 1.0, 2.0)
 
+# Fidelity term of the reported objective. The libraries default to "1-F"; the experiment scripts pass this.
+HEADLINE_LOSS = "-logF"
+LOSS_TEXT = {"-logF": "-log F", "1-F": "1 - F"}
+# 21-point lam_a sweep per loss: the first flips reach 0.83 under -log F and 0.26 under 1 - F.
+SWEEP_RANGE = {"-logF": (0.01, 2.0), "1-F": (0.01, 0.3)}
+
 # Reference palette, light mode, static figures: categorical slots 1-4 in fixed order,
 # and the blue sequential ramp (steps 100-700, light = low).
 SERIES = ["#2a78d6", "#eb6834", "#1baf7a", "#eda100"]
@@ -32,6 +40,16 @@ SEQUENTIAL = ["#cde2fb", "#b7d3f6", "#9ec5f4", "#86b6ef", "#6da7ec", "#5598e7", 
               "#2a78d6", "#256abf", "#1c5cab", "#184f95", "#104281", "#0d366b"]
 INK, INK2, GRID, SURFACE = "#0b0b0b", "#52514e", "#e4e3df", "#fcfcfb"
 DISPLAY_NAMES = {"toy": "Toy circuit", "bench2": "Benchmark 2"}
+
+
+def add_loss_argument(ap):
+    ap.add_argument("--fidelity-loss", default=HEADLINE_LOSS, choices=sorted(LOSS_TEXT),
+                    help="fidelity term of the objective (write 1-F runs to another --out to keep the headline ones)")
+
+
+def sweep_lams(fidelity_loss: str) -> tuple:
+    lo, hi = SWEEP_RANGE[fidelity_loss]
+    return tuple(float(x) for x in np.logspace(np.log10(lo), np.log10(hi), 21))
 
 
 def display_name(cfg) -> str:
@@ -51,8 +69,9 @@ def style_axes(ax):
 def noise_caption(cfg) -> str:
     n = cfg["noise"][str(1.0)]
     return ("Noise at s = 1: p1 = %g, p2 = %g, p3 = 1-(1-p2)^6, t_layer = %g µs, T1 = %g µs, T2 = %g µs; "
-            "s scales error rates by s and T1, T2 by 1/s. lam_d = %g. %s"
-            % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], cfg["lam_d"], cfg["backend"]))
+            "s scales error rates by s and T1, T2 by 1/s. Fidelity loss %s, lam_d = %g. %s"
+            % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"],
+               LOSS_TEXT[cfg.get("fidelity_loss", "1-F")], cfg["lam_d"], cfg["backend"]))
 
 
 def have_a() -> bool:

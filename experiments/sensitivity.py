@@ -1,6 +1,6 @@
 """Open-question sweeps: the depth weight lam_d, and budget mode.
 
-    uv run python experiments/sensitivity.py [--quick]
+    uv run python experiments/sensitivity.py [--quick] [--fidelity-loss=-logF|1-F]
 
 lam_d sensitivity: for lam_d in {0, 0.005, 0.01, 0.02, 0.05}, the exact
 brute-force flip thresholds in lam_a on every benchmark and noise scale, and
@@ -9,7 +9,7 @@ schedule is optimal.
 
 Budget mode: loss.py replaces lam_a * SmoothMax with
 lam_a * softplus(kappa (SmoothMax - B)) / kappa (kappa = 10). The matching
-discrete objective is J_B(d) = (1 - F_d) + lam_a softplus(kappa (peak_d - B)) / kappa
+discrete objective is J_B(d) = -log F_d + lam_a softplus(kappa (peak_d - B)) / kappa
 + lam_d (depth_d - depth_0), minimised by brute force for each budget B and
 compared with the trained schedule.
 
@@ -25,8 +25,8 @@ import time
 
 import numpy as np
 
-from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, SERIES, circuits, get_backend, git_rev,
-                    md_table, noise_dict, style_axes, write_json)
+from common import (FIGURES, INK, INK2, LOSS_TEXT, MARKERS, NOISE_SCALES, RESULTS, SERIES, add_loss_argument,
+                    circuits, get_backend, git_rev, md_table, noise_dict, style_axes, sweep_lams, write_json)
 
 import baselines as B
 import evaluate as E
@@ -35,16 +35,15 @@ import sim
 import train as T
 
 LAM_DS = (0.0, 0.005, 0.01, 0.02, 0.05)
-SWEEP_LAMS = tuple(float(x) for x in np.logspace(np.log10(0.01), np.log10(0.3), 21))
 BUDGETS = (0.5, 1.5, 2.5, 3.5)
 BUDGET_LAMS = (0.3, 1.0)
 BUDGET_SCALES = (0.0, 1.0)
 BENCHMARKS = ("toy", "bench2", "chain6", "chain10", "overlap8", "overlap9")
 
 
-def budget_objective(row, depth0, lam_a, lam_d, budget):
+def budget_objective(row, depth0, lam_a, lam_d, budget, fidelity_loss):
     soft = math.log1p(math.exp(L.KAPPA * (row["peak_ancillas"] - budget))) / L.KAPPA
-    return (1.0 - row["fidelity"]) + lam_a * soft + lam_d * (row["depth"] - depth0)
+    return B.fidelity_term(row["fidelity"], fidelity_loss) + lam_a * soft + lam_d * (row["depth"] - depth0)
 
 
 def optimal_fraction(table, lams, rs, objective):
@@ -56,10 +55,10 @@ def optimal_fraction(table, lams, rs, objective):
     return float(np.mean(out))
 
 
-def run_benchmark(name, make_noise, simulator, steps, quick):
+def run_benchmark(name, make_noise, simulator, steps, quick, fidelity_loss):
     p = circuits.BENCHMARKS[name]()
     scales = (0.0, 1.0) if quick else NOISE_SCALES
-    lams = SWEEP_LAMS[::5] if quick else SWEEP_LAMS
+    lams = sweep_lams(fidelity_loss)[::5 if quick else 1]
     lam_ds = (0.0, 0.01) if quick else LAM_DS
     rec = {"N": len(p.decisions), "lam_d": {}, "budget": {}}
     for s in scales:
@@ -69,20 +68,22 @@ def run_benchmark(name, make_noise, simulator, steps, quick):
         engine = sim.Exact(p, noise, fids=[row["fidelity"] for row in table])
         per = {}
         for lam_d in lam_ds:
-            res = T.train_batch(p, noise, lams, lam_d=lam_d, steps=steps, method="v1", engine=engine)
+            res = T.train_batch(p, noise, lams, lam_d=lam_d, steps=steps, method="v1", engine=engine,
+                                fidelity_loss=fidelity_loss)
             frac = optimal_fraction(table, lams, res["r"],
-                                    lambda row, lam: B.objective(row, depth0, lam, lam_d))
-            per[str(lam_d)] = {"flip_thresholds": B.flip_thresholds(table, lam_d), "optimal_fraction": frac}
+                                    lambda row, lam: B.objective(row, depth0, lam, lam_d, fidelity_loss))
+            per[str(lam_d)] = {"flip_thresholds": B.flip_thresholds(table, lam_d, fidelity_loss),
+                               "optimal_fraction": frac}
         rec["lam_d"][str(s)] = per
         if s in BUDGET_SCALES:
             rows = []
             for lam_a in BUDGET_LAMS:
                 for budget in BUDGETS:
-                    obj = lambda row, lam, b=budget: budget_objective(row, depth0, lam, 0.01, b)
+                    obj = lambda row, lam, b=budget: budget_objective(row, depth0, lam, 0.01, b, fidelity_loss)
                     Js = [obj(row, lam_a) for row in table]
                     best = table[int(np.argmin(Js))]
                     res = T.train_batch(p, noise, [lam_a], lam_d=0.01, steps=steps, budget=budget, method="v1",
-                                        engine=engine)
+                                        engine=engine, fidelity_loss=fidelity_loss)
                     d = E.round_decisions(res["r"][0])
                     row = next(rr for rr in table if tuple(rr["d"]) == d)
                     rows.append({"lam_a": lam_a, "budget": budget, "trained_d": d, "brute_force_d": tuple(best["d"]),
@@ -120,8 +121,8 @@ def plot_lam_d(out, path):
     n = out["config"]["noise"]
     fig.suptitle("Brute-force first flip threshold in lam_a against the depth weight lam_d", color=INK, fontsize=12)
     fig.text(0.5, 0.005, "Noise at s = 1: p1 = %g, p2 = %g, p3 = 1-(1-p2)^6, t_layer = %g µs, T1 = %s µs, T2 = %s µs; "
-             "s scales error rates by s and T1, T2 by 1/s." % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"],
-                                                             n["T2_us"]), ha="center", fontsize=7.5, color=INK2)
+             "s scales error rates by s and T1, T2 by 1/s. Fidelity loss %s." % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"],
+                                                             n["T2_us"], LOSS_TEXT[out["config"]["fidelity_loss"]]), ha="center", fontsize=7.5, color=INK2)
     fig.tight_layout(rect=(0, 0.03, 1, 0.95))
     fig.savefig(path, dpi=160)
     plt.close(fig)
@@ -151,8 +152,8 @@ def plot_budget(out, path):
     axes[0, 0].set_ylabel("peak live ancillas of the chosen schedule")
     axes[0, 0].legend(frameon=False, fontsize=7, title="trained (markers), brute force (dashed)", title_fontsize=7)
     fig.suptitle("Budget mode: chosen peak against budget B (dotted: peak = B)", color=INK, fontsize=12)
-    fig.text(0.5, 0.01, "J_B = (1 - F) + lam_a softplus(10 (peak - B)) / 10 + lam_d (depth - depth_0), lam_d = 0.01. "
-             "Default noise parameters scaled by s.", ha="center", fontsize=7.5, color=INK2)
+    fig.text(0.5, 0.01, "J_B = %s + lam_a softplus(10 (peak - B)) / 10 + lam_d (depth - depth_0), lam_d = 0.01. "
+             "Default noise parameters scaled by s." % LOSS_TEXT[out["config"]["fidelity_loss"]], ha="center", fontsize=7.5, color=INK2)
     fig.tight_layout(rect=(0, 0.04, 1, 0.94))
     fig.savefig(path, dpi=160)
     plt.close(fig)
@@ -168,7 +169,8 @@ def markdown(out) -> str:
                                      for v in per.values()])
     lds = list(next(iter(out["benchmarks"].values()))["lam_d"]["0.0"])
     txt.append(md_table(["benchmark", "noise scale s"] + ["lam_d = %s" % x for x in lds], rows))
-    txt.append("\nEach cell: first flip lam_a (optimal fraction of the trained 21-point lam_a sweep, z0 = 0).\n\n")
+    txt.append("\nEach cell: first flip lam_a (optimal fraction of the trained 21-point lam_a sweep, z0 = 0). Fidelity loss %s.\n\n"
+               % LOSS_TEXT[out["config"]["fidelity_loss"]])
     txt.append("## Budget mode (lam_d = 0.01)\n\n")
     rows = []
     for name, rec in out["benchmarks"].items():
@@ -188,19 +190,21 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--steps", type=int, default=300)
+    add_loss_argument(ap)
     ap.add_argument("--out", default="sensitivity")
     args = ap.parse_args()
     steps = 40 if args.quick else args.steps
     make_noise, simulator, label = get_backend("a")
     names = ("toy", "bench2") if args.quick else BENCHMARKS
     out = {"config": {"script": "experiments/sensitivity.py", "quick": args.quick, "steps": steps,
-                      "lam_ds": LAM_DS, "lams": SWEEP_LAMS, "budgets": BUDGETS, "budget_lams": BUDGET_LAMS,
+                      "lam_ds": LAM_DS, "lams": sweep_lams(args.fidelity_loss)[::5 if args.quick else 1],
+                      "fidelity_loss": args.fidelity_loss, "budgets": BUDGETS, "budget_lams": BUDGET_LAMS,
                       "kappa": L.KAPPA, "backend": label, "noise": noise_dict(make_noise(1.0)), "git": git_rev()},
            "benchmarks": {}}
     t0 = time.time()
     for name in names:
         t1 = time.time()
-        out["benchmarks"][name] = run_benchmark(name, make_noise, simulator, steps, args.quick)
+        out["benchmarks"][name] = run_benchmark(name, make_noise, simulator, steps, args.quick, args.fidelity_loss)
         print("%s done (%.0fs)" % (name, time.time() - t1), flush=True)
     out["seconds"] = time.time() - t0
     write_json(args.out, out)

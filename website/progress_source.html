@@ -281,7 +281,7 @@
 <p class="table-caption"><b>Table 1.</b> Toy circuit schedules. F is the fidelity to the noiseless target state.</p>
 
 <figure>
-  <img src="../figures/toy_lambda_sweep.png" alt="Final probability of freeing versus lambda_a on a log axis, one line per noise scale, each jumping from 0 to 1 at its dashed brute-force flip point.">
+  <img src="../figures/toy_1mF_lambda_sweep.png" alt="Final probability of freeing versus lambda_a on a log axis, one line per noise scale, each jumping from 0 to 1 at its dashed brute-force flip point.">
   <figcaption><b>Figure 2.</b> Toy circuit: the trained decision after rounding equals the brute-force optimum at
     {{toy_matches}} points (21 values of λ<sub>a</sub> × 4 noise scales). Brute-force flip points:
     {{toy_flips}} at <i>s</i> = 0, 0.5, 1, 2.</figcaption>
@@ -322,14 +322,14 @@
   the same reason as on the toy.</p>
 
 <figure class="wide">
-  <img src="../figures/bench2_lambda_sweep.png" alt="Two panels, one per decision, showing final probability of freeing versus lambda_a for each noise scale, with both decisions flipping together at the brute-force flip points.">
+  <img src="../figures/bench2_1mF_lambda_sweep.png" alt="Two panels, one per decision, showing final probability of freeing versus lambda_a for each noise scale, with both decisions flipping together at the brute-force flip points.">
   <figcaption><b>Figure 3.</b> Benchmark 2: training matches brute force at {{bench2_matches}} points, and both
     decisions flip together at every noise scale. Just above each flip point, the more expensive a_gap2 ends
     slightly less certain than a_gap1.</figcaption>
 </figure>
 
 <figure class="wide">
-  <img src="../figures/bench2_landscape.png" alt="Three contour plots of the soft loss over the probabilities of freeing each gap, at lambda_a 0.1, 0.22 and 0.3 with noise scale 1, each with the training path drawn from the centre.">
+  <img src="../figures/bench2_1mF_landscape.png" alt="Three contour plots of the soft loss over the probabilities of freeing each gap, at lambda_a 0.1, 0.22 and 0.3 with noise scale 1, each with the training path drawn from the centre.">
   <figcaption><b>Figure 4.</b> Soft loss over (<i>r</i><sub>1</sub>, <i>r</i><sub>2</sub>) at noise scale
     <i>s</i> = 1, with training paths from <i>r</i> = (0.5, 0.5). The 01 and 10 corners are the high-loss corners
     in every panel. Below the flip point training goes straight to 00. Above it, a diagonal valley leads to 11;

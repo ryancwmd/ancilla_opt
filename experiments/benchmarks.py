@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import time
 
-from common import (NOISE_SCALES, RESULTS, circuits, get_backend, git_rev, md_table, noise_dict,
+from common import (HEADLINE_LOSS, LOSS_TEXT, NOISE_SCALES, RESULTS, circuits, get_backend, git_rev, md_table, noise_dict,
                     write_json)
 
 import baselines as B
@@ -43,7 +43,7 @@ def compact(res: dict) -> dict:
 
 def run(backend: str, lam_d: float) -> dict:
     make_noise, simulator, label = get_backend(backend)
-    out = {"config": {"script": "experiments/benchmarks.py", "backend": label, "lam_d": lam_d,
+    out = {"config": {"script": "experiments/benchmarks.py", "backend": label, "lam_d": lam_d, "fidelity_loss": HEADLINE_LOSS,
                       "noise_scales": list(NOISE_SCALES), "git": git_rev(),
                       "noise": {str(s): noise_dict(make_noise(s)) for s in NOISE_SCALES}},
            "benchmarks": {}}
@@ -62,7 +62,8 @@ def run(backend: str, lam_d: float) -> dict:
                 "no_reuse": B.no_reuse(p, noise, simulator),
                 "hold_all_reassigned": B.hold_all_reassigned(p, noise, simulator),
                 "table": table,
-                "flip_thresholds": B.flip_thresholds(table, lam_d),
+                "flip_thresholds": B.flip_thresholds(table, lam_d, HEADLINE_LOSS),
+                "flip_thresholds_1mF": B.flip_thresholds(table, lam_d, "1-F"),
                 "seconds": time.time() - t0,
             }
         out["benchmarks"][name] = rec
@@ -81,7 +82,8 @@ def to_markdown(res: dict) -> str:
         shown = first["table"]
         if len(rec["decisions"]) > MAX_LISTED_DECISIONS:
             keep = {(1,) * len(rec["decisions"])} | {tuple(f["to"]) for s in scales
-                                                       for f in rec["scales"][s]["flip_thresholds"]}
+                                                       for k in ("flip_thresholds", "flip_thresholds_1mF")
+                                                       for f in rec["scales"][s][k]}
             shown = [row for row in first["table"] if tuple(row["d"]) in keep]
         rows = []
         for label, r0 in [("no reuse", first["no_reuse"]), ("hold, reassigned", first["hold_all_reassigned"])] + \
@@ -99,11 +101,13 @@ def to_markdown(res: dict) -> str:
         if len(rec["decisions"]) > MAX_LISTED_DECISIONS:
             txt.append("\nRows: baselines, all-free, and every brute-force argmin; the JSON has all %d schedules.\n"
                        % 2 ** len(rec["decisions"]))
-        txt.append("\nBrute-force flip thresholds in lam_a (J linear in lam_a):\n\n")
-        for s in scales:
-            fl = rec["scales"][s]["flip_thresholds"]
-            txt.append("- s = %s: %s\n" % (s, ", ".join("%.4f (%s to %s)" % (f["lam_a"], "".join(map(str, f["from"])),
-                                                                          "".join(map(str, f["to"]))) for f in fl) or "none"))
+        for kind, key in ((HEADLINE_LOSS, "flip_thresholds"), ("1-F", "flip_thresholds_1mF")):
+            txt.append("\nBrute-force flip thresholds in lam_a, fidelity loss %s (J linear in lam_a):\n\n"
+                       % LOSS_TEXT[kind])
+            for s in scales:
+                fl = rec["scales"][s][key]
+                txt.append("- s = %s: %s\n" % (s, ", ".join("%.4f (%s to %s)" % (f["lam_a"], "".join(map(str, f["from"])),
+                                                                              "".join(map(str, f["to"]))) for f in fl) or "none"))
     return "".join(txt)
 
 

@@ -33,14 +33,27 @@ def test_objective_matches_brute_force_objective(chain6_noisy):
     assert obj.evaluations == len(table[::5]) == store.simulated
 
 
-@pytest.mark.parametrize("lam_a", [0.01, 0.06, 0.15, 0.3])
-def test_exhaustive_equals_brute_force(chain6_noisy, lam_a):
+@pytest.mark.parametrize("kind,lam_a", [("1-F", 0.01), ("1-F", 0.06), ("1-F", 0.15), ("1-F", 0.3),
+                                        ("-logF", 0.1), ("-logF", 0.3), ("-logF", 0.5), ("-logF", 0.6)])
+def test_exhaustive_equals_brute_force(chain6_noisy, kind, lam_a):
     p, noise, table = chain6_noisy
     store = S.FidelityStore(p, noise, table=table)
-    res = S.exhaustive(p, noise, lam_a, 0.01, store=store)
-    bf = B.brute_force(p, noise, lam_a, 0.01, table=table)
+    res = S.exhaustive(p, noise, lam_a, 0.01, store=store, fidelity_loss=kind)
+    bf = B.brute_force(p, noise, lam_a, 0.01, table=table, fidelity_loss=kind)
     assert res.d == bf["argmin"] and res.J == pytest.approx(bf["J"], abs=1e-12)
     assert res.evaluations == 2 ** len(p.decisions)
+
+
+def test_searches_score_the_requested_fidelity_loss(chain6_noisy):
+    p, noise, table = chain6_noisy
+    store = S.FidelityStore(p, noise, table=table)
+    rows = {tuple(row["d"]): row for row in table}
+    r = np.full(len(p.decisions), 0.6)
+    for kind in ("1-F", "-logF"):
+        for res in (S.decode(p, r, noise, 0.4, store=store, fidelity_loss=kind),
+                    S.greedy(p, noise, 0.4, store=store, fidelity_loss=kind),
+                    S.local_search_restarts(p, noise, 0.4, k=2, store=store, fidelity_loss=kind)):
+            assert res.J == pytest.approx(B.objective(rows[res.d], table[0]["depth"], 0.4, 0.01, kind), abs=1e-12)
 
 
 def test_decode_resolves_interchangeable_tie(overlap8):

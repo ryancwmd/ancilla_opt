@@ -1,6 +1,6 @@
 """Solution quality and robustness of trained-and-rounded schedules.
 
-    uv run python experiments/robustness.py [--quick] [--lam-d 0.01]
+    uv run python experiments/robustness.py [--quick] [--lam-d 0.01] [--fidelity-loss=-logF|1-F]
 
 On every benchmark with N <= 12, at every noise scale and every lam_a of the
 integration sweep, trains from z = 0, from 5 seeded random starts
@@ -29,8 +29,9 @@ import time
 
 import numpy as np
 
-from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, SEQUENTIAL, SERIES, circuits, get_backend,
-                    git_rev, md_table, noise_dict, style_axes, write_json)
+from common import (FIGURES, INK, INK2, LOSS_TEXT, MARKERS, NOISE_SCALES, RESULTS, SEQUENTIAL, SERIES,
+                    add_loss_argument, circuits, get_backend, git_rev, md_table, noise_dict, style_axes, sweep_lams,
+                    write_json)
 
 import baselines as B
 import evaluate as E
@@ -39,7 +40,6 @@ import search as S
 import sim
 import train as T
 
-SWEEP_LAMS = tuple(float(x) for x in np.logspace(np.log10(0.01), np.log10(0.3), 21))
 BAND_REL = 0.15
 SEEDS = (0, 1, 2, 3, 4)
 BETAS = ((2.0, 20.0), (1.0, 10.0), (5.0, 50.0))
@@ -64,7 +64,7 @@ def inits(N: int) -> dict:
     return out
 
 
-def score(p, noise, store, table, flips, lams, rs, lam_d, samples=S.DEFAULT_SAMPLES):
+def score(p, noise, store, table, flips, lams, rs, lam_d, fidelity_loss, samples=S.DEFAULT_SAMPLES):
     """Per run: rounded d and decoded d against brute force (match, excess J), decode's exact
     evaluations, and the near-threshold flag."""
     depth0 = table[0]["depth"]
@@ -73,9 +73,9 @@ def score(p, noise, store, table, flips, lams, rs, lam_d, samples=S.DEFAULT_SAMP
     out = []
     for lam, r in zip(lams, rs):
         d = E.round_decisions(r)
-        best = B.argmin_table(table, lam, lam_d)
-        excess = B.objective(table[index[d]], depth0, lam, lam_d) - best["J"]
-        dec = S.decode(p, r, noise, lam, lam_d, samples=samples, store=store)
+        best = B.argmin_table(table, lam, lam_d, fidelity_loss)
+        excess = B.objective(table[index[d]], depth0, lam, lam_d, fidelity_loss) - best["J"]
+        dec = S.decode(p, r, noise, lam, lam_d, samples=samples, store=store, fidelity_loss=fidelity_loss)
         dec_excess = dec.J - best["J"]
         near = any(abs(lam - f["lam_a"]) <= BAND_REL * f["lam_a"] for f in flips)
         out.append({"lam_a": float(lam), "d": d, "brute_force": best["d"], "match": d == best["d"],
@@ -123,27 +123,27 @@ def summarize(rows) -> dict:
             "decode_mean_evaluations": float(np.mean(ev)), "decode_max_evaluations": int(max(ev))}
 
 
-def k_sweep(p, noise, store, table, lams, rs, lam_d) -> list[dict]:
+def k_sweep(p, noise, store, table, lams, rs, lam_d, fidelity_loss) -> list[dict]:
     """Optimal fraction and exact evaluations of decode against its sample count K."""
     out = []
     for k in K_GRID:
         opt, ev = [], []
         for lam, r in zip(lams, rs):
-            res = S.decode(p, r, noise, lam, lam_d, samples=k, store=store)
-            opt.append(res.J - B.argmin_table(table, lam, lam_d)["J"] <= 1e-12)
+            res = S.decode(p, r, noise, lam, lam_d, samples=k, store=store, fidelity_loss=fidelity_loss)
+            opt.append(res.J - B.argmin_table(table, lam, lam_d, fidelity_loss)["J"] <= 1e-12)
             ev.append(res.evaluations)
         out.append({"samples": k, "optimal": int(sum(opt)), "runs": len(opt), "mean_evaluations": float(np.mean(ev)),
                     "max_evaluations": int(max(ev))})
     return out
 
 
-def surrogate(data, F, d, lam_a, lam_d, beta, true_depth=None, depth0=None):
-    """The training loss at a discrete schedule d: (1 - F_d) + lam_a * SmoothMax_beta(x(d)) + lam_d * sum_i d_i
+def surrogate(data, F, d, lam_a, lam_d, beta, fidelity_loss, true_depth=None, depth0=None):
+    """The training loss at a discrete schedule d: the fidelity term + lam_a * SmoothMax_beta(x(d)) + lam_d * sum_i d_i
     Delta_i; beta = inf uses the true max, and true_depth replaces the additive depth term by the exact one."""
     x = np.asarray(data.base) + np.asarray(data.G) @ np.asarray(d, dtype=float)
     peak = float(np.max(x)) if np.isinf(beta) else float(L.smooth_max(x, beta))
     depth = (true_depth - depth0) if true_depth is not None else float(np.asarray(data.delta) @ np.asarray(d))
-    return (1.0 - F) + lam_a * peak + lam_d * depth
+    return B.fidelity_term(F, fidelity_loss) + lam_a * peak + lam_d * depth
 
 
 def miss_kind(d, bf) -> str:
@@ -155,7 +155,7 @@ def miss_kind(d, bf) -> str:
     return "other"
 
 
-def diagnose(p, table, runs_by_init, hyper_runs, lam_d, beta_final) -> list[dict]:
+def diagnose(p, table, runs_by_init, hyper_runs, lam_d, beta_final, fidelity_loss) -> list[dict]:
     """Every rounding miss that frees more gaps than brute force: does the surrogate loss at the two discrete
     schedules prefer the miss at the final beta, at beta = inf, and with the exact depth; does decode fix it;
     is the same lam_a optimal from z0 = 0 under the beta 5 -> 50 schedule (300 steps, lr 0.1)."""
@@ -171,9 +171,9 @@ def diagnose(p, table, runs_by_init, hyper_runs, lam_d, beta_final) -> list[dict
             pref = {}
             for label, beta, exact in (("final_beta", beta_final, False), ("true_max", np.inf, False),
                                        ("true_max_true_depth", np.inf, True)):
-                la = surrogate(data, a["fidelity"], r["d"], r["lam_a"], lam_d, beta,
+                la = surrogate(data, a["fidelity"], r["d"], r["lam_a"], lam_d, beta, fidelity_loss,
                                a["depth"] if exact else None, depth0)
-                lb = surrogate(data, b["fidelity"], r["brute_force"], r["lam_a"], lam_d, beta,
+                lb = surrogate(data, b["fidelity"], r["brute_force"], r["lam_a"], lam_d, beta, fidelity_loss,
                                b["depth"] if exact else None, depth0)
                 pref[label] = float(la - lb)
             high = hyper_runs.get(r["lam_a"])
@@ -183,14 +183,14 @@ def diagnose(p, table, runs_by_init, hyper_runs, lam_d, beta_final) -> list[dict
     return out
 
 
-def run_benchmark(name, make_noise, simulator, lam_d, steps, quick):
+def run_benchmark(name, make_noise, simulator, lam_d, steps, quick, fidelity_loss):
     p = circuits.BENCHMARKS[name]()
     N = len(p.decisions)
     starts = inits(N)
     if quick:
         starts = {k: starts[k] for k in QUICK_STARTS}
     grid = [(BETAS[0], 0.1, 40)] if quick else list(itertools.product(BETAS, LRS, STEPS))
-    lams = SWEEP_LAMS[::5] if quick else SWEEP_LAMS
+    lams = sweep_lams(fidelity_loss)[::5 if quick else 1]
     scales = QUICK_SCALES if quick else NOISE_SCALES
     rec = {"N": N, "scales": {}, "v2_check": None}
     t_bench = time.time()
@@ -198,19 +198,21 @@ def run_benchmark(name, make_noise, simulator, lam_d, steps, quick):
         noise = make_noise(s)
         t0 = time.time()
         table = B.schedule_table(p, noise, simulator)
-        flips = B.flip_thresholds(table, lam_d)
+        flips = B.flip_thresholds(table, lam_d, fidelity_loss)
         engine = sim.Exact(p, noise, fids=[row["fidelity"] for row in table])
         store = S.FidelityStore(p, noise, simulator, table=table)
         names = list(starts)
         z0s = np.concatenate([np.tile(starts[k], (len(lams), 1)) for k in names])
         res = T.train_batch(p, noise, np.tile(lams, len(names)), z0s, lam_d=lam_d, steps=steps, method="v1",
-                            engine=engine)
-        by_init = {k: score(p, noise, store, table, flips, lams, res["r"][i * len(lams):(i + 1) * len(lams)], lam_d)
+                            engine=engine, fidelity_loss=fidelity_loss)
+        by_init = {k: score(p, noise, store, table, flips, lams, res["r"][i * len(lams):(i + 1) * len(lams)], lam_d,
+                            fidelity_loss)
                    for i, k in enumerate(names)}
         hyper, high_beta = [], {}
         for beta, lr, st in grid:
-            hr = T.train_batch(p, noise, lams, lam_d=lam_d, steps=st, lr=lr, beta=beta, method="v1", engine=engine)
-            rows = score(p, noise, store, table, flips, lams, hr["r"], lam_d)
+            hr = T.train_batch(p, noise, lams, lam_d=lam_d, steps=st, lr=lr, beta=beta, method="v1", engine=engine,
+                               fidelity_loss=fidelity_loss)
+            rows = score(p, noise, store, table, flips, lams, hr["r"], lam_d, fidelity_loss)
             hyper.append({"beta": list(beta), "lr": lr, "steps": st, **summarize(rows),
                           "outside_band_runs": [r for r in rows if not r["optimal"] and not r["near_threshold"]]})
             if (beta, lr, st) == (HIGH_BETA, 0.1, 300):
@@ -219,14 +221,17 @@ def run_benchmark(name, make_noise, simulator, lam_d, steps, quick):
                                  "summary": {k: summarize(v) for k, v in by_init.items()},
                                  "all_starts": summarize([r for v in by_init.values() for r in v]),
                                  "k_sweep": k_sweep(p, noise, store, table, np.tile(lams, len(names)), res["r"],
-                                                    lam_d),
-                                 "more_misses": diagnose(p, table, by_init, high_beta, lam_d, BETAS[0][1]),
+                                                    lam_d, fidelity_loss),
+                                 "more_misses": diagnose(p, table, by_init, high_beta, lam_d, BETAS[0][1],
+                                                         fidelity_loss),
                                  "hyper": hyper, "seconds": time.time() - t0}
         if s == 1.0:
             check_lams = V2_CHECK_LAMS[:2] if quick else V2_CHECK_LAMS
             check_steps = min(steps, V2_CHECK_STEPS)
-            v1 = T.train_batch(p, noise, check_lams, lam_d=lam_d, steps=check_steps, method="v1", engine=engine)
-            v2 = T.train_batch(p, noise, check_lams, lam_d=lam_d, steps=check_steps, method="v2")
+            v1 = T.train_batch(p, noise, check_lams, lam_d=lam_d, steps=check_steps, method="v1", engine=engine,
+                               fidelity_loss=fidelity_loss)
+            v2 = T.train_batch(p, noise, check_lams, lam_d=lam_d, steps=check_steps, method="v2",
+                               fidelity_loss=fidelity_loss)
             rec["v2_check"] = {"lam_a": list(check_lams), "steps": check_steps, "max_abs_r_diff": float(np.max(np.abs(v1["r"] - v2["r"]))),
                                "same_rounding": all(E.round_decisions(a) == E.round_decisions(b)
                                                     for a, b in zip(v1["r"], v2["r"]))}
@@ -307,8 +312,9 @@ def plot(out, path):
     fig.text(0.77, 0.86, "Rounding: optimal fraction by β schedule, lr, steps (z0 = 0)", ha="center", fontsize=10, color=INK)
     n = out["config"]["noise"]
     fig.text(0.5, 0.02, "Noise scales s = 0, 0.5, 1, 2 of p1 = %g, p2 = %g, p3 = 1-(1-p2)^6, t_layer = %g µs, T1 = %s µs, "
-             "T2 = %s µs (s scales error rates by s, T1 and T2 by 1/s). 21 lam_a in [0.01, 0.3], lam_d = %g."
-             % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], out["config"]["lam_d"]),
+             "T2 = %s µs (s scales error rates by s, T1 and T2 by 1/s). 21 lam_a in [%g, %g], lam_d = %g, fidelity loss %s."
+             % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], out["config"]["lams"][0],
+                out["config"]["lams"][-1], out["config"]["lam_d"], LOSS_TEXT[out["config"]["fidelity_loss"]]),
              ha="center", fontsize=7.5, color=INK2)
     fig.savefig(path, dpi=160)
     plt.close(fig)
@@ -339,10 +345,11 @@ def markdown(out) -> str:
                      "decode exact evaluations (mean / max)", "brute force evaluations (2^N)",
                      "v2 vs v1 (max |dr|, rounding)"], rows),
            "\nRuns: %d lam_a x %d noise scales x %d starts (z0 = 0, %d seeded N(0, 1) starts, all +2, all -2, "
-           "alternating +-2), %d Adam steps, lr 0.1, beta 2 -> 20, lam_d = %g. \"Optimal\" counts ties with the "
+           "alternating +-2), %d Adam steps, lr 0.1, beta 2 -> 20, lam_d = %g, fidelity loss %s. \"Optimal\" counts ties with the "
            "brute-force argmin. decode = search.decode with K = %d Bernoulli(r) samples (seed 0), then single-flip "
            "local search from the rounded d and from the best sample; its evaluations are distinct schedules scored exactly.\n\n"
-           % (len(SWEEP_LAMS), len(cfg["scales"]), len(cfg["starts"]), len(SEEDS), cfg["steps"], cfg["lam_d"], K)]
+           % (len(cfg["lams"]), len(cfg["scales"]), len(cfg["starts"]), len(SEEDS), cfg["steps"], cfg["lam_d"],
+              LOSS_TEXT[cfg["fidelity_loss"]], K)]
     txt.append("## Per noise scale (all starts)\n\n")
     srows = []
     for name, rec in out["benchmarks"].items():
@@ -393,7 +400,7 @@ def markdown(out) -> str:
                               m["decode_optimal"], "n/a" if m["high_beta_optimal"] is None else m["high_beta_optimal"]]
                              for n, s, m in more]))
         txt.append("\n\"Surrogate prefers\" compares the training loss evaluated at the two discrete schedules: "
-                   "(1 - F_d) + lam_a * SmoothMax_beta(x(d)) + lam_d * sum_i d_i Delta_i, at beta = 20, with the true "
+                   "fidelity term + lam_a * SmoothMax_beta(x(d)) + lam_d * sum_i d_i Delta_i, at beta = 20, with the true "
                    "max, and with the true max and the exact depth (which then equals J).\n")
     hm = hyper_matrix(out)
     hd = hyper_matrix(out, "decode_optimal")
@@ -418,13 +425,15 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--lam-d", type=float, default=0.01)
     ap.add_argument("--steps", type=int, default=300)
+    add_loss_argument(ap)
     ap.add_argument("--out", default="robustness")
     args = ap.parse_args()
     steps = 40 if args.quick else args.steps
     make_noise, simulator, label = get_backend("a")
     names = ("toy", "bench2") if args.quick else BENCHMARKS
     out = {"config": {"script": "experiments/robustness.py", "quick": args.quick, "lam_d": args.lam_d, "steps": steps,
-                      "lams": list(SWEEP_LAMS), "band_rel": BAND_REL, "seeds": list(SEEDS), "betas": BETAS,
+                      "fidelity_loss": args.fidelity_loss,
+                      "lams": list(sweep_lams(args.fidelity_loss)[::5 if args.quick else 1]), "band_rel": BAND_REL, "seeds": list(SEEDS), "betas": BETAS,
                       "lrs": LRS, "grid_steps": STEPS, "backend": label, "noise": noise_dict(make_noise(1.0)),
                       "scales": list(QUICK_SCALES if args.quick else NOISE_SCALES),
                       "starts": list(QUICK_STARTS if args.quick else inits(1)),
@@ -432,7 +441,8 @@ def main():
            "benchmarks": {}}
     t0 = time.time()
     for name in names:
-        out["benchmarks"][name] = run_benchmark(name, make_noise, simulator, args.lam_d, steps, args.quick)
+        out["benchmarks"][name] = run_benchmark(name, make_noise, simulator, args.lam_d, steps, args.quick,
+                                                args.fidelity_loss)
         s = out["benchmarks"][name]["summary"]
         print("%s: rounding optimal %.3f, decode optimal %.3f, outside band %d / %d (%.0fs)"
               % (name, s["optimal"], s["decode_optimal"], s["outside_band"], s["decode_outside_band"],

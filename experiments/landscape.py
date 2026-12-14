@@ -1,6 +1,6 @@
 """Soft-loss landscape over (r1, r2) with training paths, for two-decision Problems.
 
-    uv run python experiments/landscape.py [--problem bench2] [--scale 1] [--lams 0.1 0.22 0.3]
+    uv run python experiments/landscape.py [--problem bench2] [--scale 1] [--lams 0.25 0.5 0.7]
                                            [--grid 121] [--steps 300] [--lam-d 0.01] [--replot]
 
 Evaluates A's loss.loss_terms at the final training beta over a grid in r, trains each lam_a with
@@ -15,7 +15,7 @@ import time
 
 import numpy as np
 
-from common import (FIGURES, INK, INK2, RESULTS, SEQUENTIAL, SERIES, SURFACE, circuits, display_name,
+from common import (FIGURES, INK, INK2, RESULTS, SEQUENTIAL, SERIES, SURFACE, add_loss_argument, circuits, display_name,
                     get_backend, git_rev, noise_caption, noise_dict, write_json)
 
 import baselines as B
@@ -26,7 +26,7 @@ CORNER_OFFSETS = {(0, 0): (6, 6, "left", "bottom"), (1, 0): (-6, 6, "right", "bo
                   (0, 1): (6, -6, "left", "top"), (1, 1): (-6, -6, "right", "top")}
 
 
-def loss_grid(p, noise, lam_a, lam_d, beta, n):
+def loss_grid(p, noise, lam_a, lam_d, beta, n, fidelity_loss):
     import jax
     import jax.numpy as jnp
     import loss as loss_mod
@@ -38,7 +38,8 @@ def loss_grid(p, noise, lam_a, lam_d, beta, n):
     zs = jnp.asarray(np.stack([z1.ravel(), z2.ravel()], axis=1))
     F = sim.soft_fidelity(p, noise, "v1").value(jax.nn.sigmoid(zs))
     data = loss_mod.make_loss_data(p)
-    grid = jax.jit(jax.vmap(lambda zz, ff: loss_mod.loss_terms(zz, ff, jnp.zeros(2), data, lam_a, lam_d, beta)[0]))
+    grid = jax.jit(jax.vmap(lambda zz, ff: loss_mod.loss_terms(zz, ff, jnp.zeros(2), data, lam_a, lam_d, beta,
+                                                                  fidelity_loss=fidelity_loss)[0]))
     return r, np.asarray(grid(zs, F)).reshape(n, n)
 
 
@@ -50,20 +51,21 @@ def run(args) -> dict:
         raise SystemExit("landscape.py plots two-decision Problems; %s has %d" % (p.name, len(p.decisions)))
     noise = make_noise(args.scale)
     table = B.schedule_table(p, noise, simulator)
-    flips = B.flip_thresholds(table, args.lam_d)
+    flips = B.flip_thresholds(table, args.lam_d, args.fidelity_loss)
     cfg = {"script": "experiments/landscape.py", "problem": p.name, "decision_ids": [d.id for d in p.decisions],
-           "backend": label, "scale": args.scale, "lam_d": args.lam_d, "lams": list(args.lams),
+           "backend": label, "fidelity_loss": args.fidelity_loss, "scale": args.scale, "lam_d": args.lam_d, "lams": list(args.lams),
            "steps": args.steps, "beta": list(BETA), "grid": args.grid, "git": git_rev(),
            "noise": {str(1.0): noise_dict(make_noise(1.0)), str(args.scale): noise_dict(noise)}}
     out = {"config": cfg, "flip_thresholds": flips, "panels": []}
     for lam in args.lams:
         t0 = time.time()
-        r, L = loss_grid(p, noise, lam, args.lam_d, BETA[1], args.grid)
-        res = train_mod.train(p, noise, lam, lam_d=args.lam_d, steps=args.steps, beta=BETA, out=False)
+        r, L = loss_grid(p, noise, lam, args.lam_d, BETA[1], args.grid, args.fidelity_loss)
+        res = train_mod.train(p, noise, lam, lam_d=args.lam_d, steps=args.steps, beta=BETA, out=False,
+                              fidelity_loss=args.fidelity_loss)
         traj = np.asarray(res.history["r"], dtype=float).reshape(args.steps, -1)
         panel = {"lam_a": lam, "loss": L.tolist(), "trajectory": traj.tolist(),
                  "r_final": np.asarray(res.r, dtype=float).tolist(), "rounded": list(E.round_decisions(res.r)),
-                 "brute_force": list(B.argmin_table(table, lam, args.lam_d)["d"])}
+                 "brute_force": list(B.argmin_table(table, lam, args.lam_d, args.fidelity_loss)["d"])}
         out["panels"].append(panel)
         out["r_grid"] = r.tolist()
         print("lam_a=%g: trained r=%s rounded %s brute force %s (%.1fs)"
@@ -131,7 +133,7 @@ def plot(res, path):
     fig.text(0.5, 0.012, "Contours: L(r) at the final β; training anneals β from %g to %g, so early steps see a "
              "smoother landscape. " % tuple(cfg["beta"]) + noise_caption(cfg),
              ha="center", fontsize=7.5, color=INK2, wrap=True)
-    fig.tight_layout(rect=(0, 0.075, 1, 0.9))
+    fig.tight_layout(rect=(0, 0.1, 1, 0.9))
     fig.savefig(path, dpi=160)
     plt.close(fig)
 
@@ -140,22 +142,25 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--problem", default="bench2", choices=sorted(circuits.BENCHMARKS))
     ap.add_argument("--scale", type=float, default=1.0)
-    ap.add_argument("--lams", type=float, nargs="+", default=[0.1, 0.22, 0.3])
+    ap.add_argument("--lams", type=float, nargs="+", default=[0.25, 0.5, 0.7])
+    add_loss_argument(ap)
+    ap.add_argument("--out", default=None, help="output name, default <problem>_landscape")
     ap.add_argument("--grid", type=int, default=121)
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--lam-d", type=float, default=0.01)
     ap.add_argument("--replot", action="store_true", help="redraw the figure from results/<p>_landscape.json")
     args = ap.parse_args()
-    figure = FIGURES / ("%s_landscape.png" % args.problem)
+    name = args.out or "%s_landscape" % args.problem
+    figure = FIGURES / ("%s.png" % name)
     FIGURES.mkdir(exist_ok=True)
     if args.replot:
-        plot(json.loads((RESULTS / ("%s_landscape.json" % args.problem)).read_text()), figure)
+        plot(json.loads((RESULTS / ("%s.json" % name)).read_text()), figure)
         print("wrote", figure)
         return
     t0 = time.time()
     res = run(args)
     res["seconds"] = time.time() - t0
-    path = write_json("%s_landscape" % args.problem, res)
+    path = write_json(name, res)
     plot(res, figure)
     print("wrote", path, "and", figure, "in %.1fs" % res["seconds"])
 

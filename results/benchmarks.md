@@ -1,5 +1,5 @@
 # Benchmarks: baselines and brute force
-Backend: A: sim.run_discrete. lam_d = 0.01. Git afccdbb.
+Backend: A: sim.run_discrete. lam_d = 0.01. Git 602c195.
 
 ## toy (8 qubits, decisions ['a_gap'], extra_depth [2], extra_2q [12])
 
@@ -10,7 +10,14 @@ Backend: A: sim.run_discrete. lam_d = 0.01. Git afccdbb.
 | d = 0 | 2 | 8 | 7 | 37 | 1.0000 | 0.7337 | 0.5430 | 0.3060 |
 | d = 1 | 1 | 7 | 9 | 49 | 1.0000 | 0.6846 | 0.4745 | 0.2381 |
 
-Brute-force flip thresholds in lam_a (J linear in lam_a):
+Brute-force flip thresholds in lam_a, fidelity loss -log F (J linear in lam_a):
+
+- s = 0.0: 0.0200 (0 to 1)
+- s = 0.5: 0.0893 (0 to 1)
+- s = 1.0: 0.1547 (0 to 1)
+- s = 2.0: 0.2708 (0 to 1)
+
+Brute-force flip thresholds in lam_a, fidelity loss 1 - F (J linear in lam_a):
 
 - s = 0.0: 0.0200 (0 to 1)
 - s = 0.5: 0.0691 (0 to 1)
@@ -28,7 +35,14 @@ Brute-force flip thresholds in lam_a (J linear in lam_a):
 | d = 10 | 2 | 8 | 11 | 68 | 1.0000 | 0.6052 | 0.3729 | 0.1512 |
 | d = 11 | 1 | 7 | 15 | 80 | 1.0000 | 0.5233 | 0.2843 | 0.0971 |
 
-Brute-force flip thresholds in lam_a (J linear in lam_a):
+Brute-force flip thresholds in lam_a, fidelity loss -log F (J linear in lam_a):
+
+- s = 0.0: 0.0600 (00 to 11)
+- s = 0.5: 0.2743 (00 to 11)
+- s = 1.0: 0.4638 (00 to 11)
+- s = 2.0: 0.7427 (00 to 11)
+
+Brute-force flip thresholds in lam_a, fidelity loss 1 - F (J linear in lam_a):
 
 - s = 0.0: 0.0600 (00 to 11)
 - s = 0.5: 0.1850 (00 to 11)
@@ -46,7 +60,14 @@ Brute-force flip thresholds in lam_a (J linear in lam_a):
 
 Rows: baselines, all-free, and every brute-force argmin; the JSON has all 64 schedules.
 
-Brute-force flip thresholds in lam_a (J linear in lam_a):
+Brute-force flip thresholds in lam_a, fidelity loss -log F (J linear in lam_a):
+
+- s = 0.0: 0.0800 (000000 to 101010)
+- s = 0.5: 0.3340 (000000 to 101010)
+- s = 1.0: 0.5315 (000000 to 101010)
+- s = 2.0: 0.5970 (000000 to 101010)
+
+Brute-force flip thresholds in lam_a, fidelity loss 1 - F (J linear in lam_a):
 
 - s = 0.0: 0.0800 (000000 to 101010)
 - s = 0.5: 0.1833 (000000 to 101010)
@@ -64,7 +85,14 @@ Brute-force flip thresholds in lam_a (J linear in lam_a):
 
 Rows: baselines, all-free, and every brute-force argmin; the JSON has all 1024 schedules.
 
-Brute-force flip thresholds in lam_a (J linear in lam_a):
+Brute-force flip thresholds in lam_a, fidelity loss -log F (J linear in lam_a):
+
+- s = 0.0: 0.1400 (0000000000 to 1010101010)
+- s = 0.5: 0.5992 (0000000000 to 1010101010)
+- s = 1.0: 0.8329 (0000000000 to 1010101010)
+- s = 2.0: 0.3613 (0000000000 to 1010101010)
+
+Brute-force flip thresholds in lam_a, fidelity loss 1 - F (J linear in lam_a):
 
 - s = 0.0: 0.1400 (0000000000 to 1010101010)
 - s = 0.5: 0.2559 (0000000000 to 1010101010)
@@ -82,7 +110,14 @@ Brute-force flip thresholds in lam_a (J linear in lam_a):
 
 Rows: baselines, all-free, and every brute-force argmin; the JSON has all 256 schedules.
 
-Brute-force flip thresholds in lam_a (J linear in lam_a):
+Brute-force flip thresholds in lam_a, fidelity loss -log F (J linear in lam_a):
+
+- s = 0.0: 0.0900 (00000000 to 01001010)
+- s = 0.5: 0.3762 (00000000 to 01001010)
+- s = 1.0: 0.5891 (00000000 to 01001010)
+- s = 2.0: 0.6870 (00000000 to 01001010)
+
+Brute-force flip thresholds in lam_a, fidelity loss 1 - F (J linear in lam_a):
 
 - s = 0.0: 0.0900 (00000000 to 01001010)
 - s = 0.5: 0.2090 (00000000 to 01001010)
@@ -100,7 +135,14 @@ Brute-force flip thresholds in lam_a (J linear in lam_a):
 
 Rows: baselines, all-free, and every brute-force argmin; the JSON has all 512 schedules.
 
-Brute-force flip thresholds in lam_a (J linear in lam_a):
+Brute-force flip thresholds in lam_a, fidelity loss -log F (J linear in lam_a):
+
+- s = 0.0: 0.0800 (000000000 to 010100100)
+- s = 0.5: 0.3408 (000000000 to 010100100)
+- s = 1.0: 0.5280 (000000000 to 010100100)
+- s = 2.0: 0.5839 (000000000 to 010100100)
+
+Brute-force flip thresholds in lam_a, fidelity loss 1 - F (J linear in lam_a):
 
 - s = 0.0: 0.0800 (000000000 to 010100100)
 - s = 0.5: 0.1806 (000000000 to 010100100)

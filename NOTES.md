@@ -572,3 +572,37 @@ s = 0.5 between 0.065 and 0.077; s = 1 and 2 between 0.077 and 0.091, consistent
   address these.
 - **Changes for the other agent** (`loss.py`, not edited here): an exact or pairwise depth term in place of
   λd·Σ rᵢΔᵢ would remove the 22 noisy near-threshold "frees more" misses.
+
+## [L] Headline results switched to -log F (2026-12-13)
+
+**Decision.** Reported results use -log F, not 1 - F: errors multiply, so -log F adds them up and the flip point rises
+with noise wherever F_hold >= 0.1. Claims are limited to F >= 0.1.
+
+**Built.**
+- `common.HEADLINE_LOSS = "-logF"` and `--fidelity-loss` on `integration.py`, `landscape.py`, `robustness.py`,
+  `sensitivity.py` and `beyond_brute_force.py`. `search.py` functions take `fidelity_loss`. Library defaults stay "1-F".
+- The 21-point lam_a sweep is [0.01, 2] under -log F and [0.01, 0.3] under 1 - F (`common.sweep_lams`).
+- `integration.py --fidelity-loss=1-F` writes `<p>_1mF*`, which `website/build.py` (the November report) reads. These
+  match the previously committed 1 - F results to 1e-13.
+- `benchmarks.py` lists flip points under both losses.
+- `beyond_brute_force.py` saves each finished (benchmark, noise scale) task under `results/checkpoints/<out>/` and
+  resumes from there; `--benchmarks` runs a subset.
+
+**Results.**
+- toy and bench2: 84/84 each, rounding and decode. Flips at s = 0, 0.5, 1, 2: toy 0.0200, 0.0893, 0.1547, 0.2708;
+  bench2 0.0600, 0.2743, 0.4638, 0.7427.
+- Robustness, all starts, rounding -> decode: chain6 0.988 -> 1.000, chain10 0.893 -> 0.974, overlap8 0.853 -> 0.988,
+  overlap9 0.847 -> 0.995. Rounding is lower than in `[S]` because of the wider lam_a range, not the loss: on one grid,
+  -log F has 457/504 optimal and 1 - F 448/504 (`results/log_fidelity.md`).
+- 8 decode misses lie outside the +-15% band, all chain10 at s = 2 (F_hold = 0.027), with excess J up to 0.278.
+- Beyond brute force, 5 benchmarks x 20 settings: decode 97, rounding 94, greedy 56, restarts@pipeline 86,
+  restarts@decode 6. Where the best schedule lowers the peak (44 settings), decode 44 and greedy 0. The 3 decode misses
+  are at s = 2 with F < 0.03.
+- Budget mode: 81/96 optimal. lam_a = 0.3 is below most flip points at s = 1, so it does not enforce a budget.
+
+**Not rerun under -log F:** overlap13 and overlap19 in `beyond_brute_force.py` (about 2.5 h), and `noise_axes.py`.
+
+**Changed test.** The quick sensitivity test asserts excess J < 0.01 instead of exact optimality: at B = 1.5 the toy's
+two schedules nearly tie under -log F and training takes the other one.
+
+**Timing.** The laptop slept during the robustness run, so `seconds` in `results/robustness.json` is inflated.

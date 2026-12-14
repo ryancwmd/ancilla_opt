@@ -1,6 +1,7 @@
 """Trained + decode against greedy and random-restart local search, beyond brute force.
 
     uv run python experiments/beyond_brute_force.py [--quick] [--jobs 6] [--steps 100] [--lam-d 0.01]
+                                                     [--fidelity-loss=-logF|1-F]
 
 For each benchmark (circuits.LARGE_BENCHMARKS, N = 12-20 on at most 12 qubits), each noise scale and each
 lam_a, compares:
@@ -17,27 +18,31 @@ Every method's seconds are its own time plus its evaluations times the median ex
 methods sharing a fidelity store are timed as if each ran alone. Where exhaustive search is out of reach, each method's J is
 compared with the best J any method found.
 
-(benchmark, noise scale) tasks run in --jobs worker processes. Writes results/beyond_brute_force.{json,md},
+(benchmark, noise scale) tasks run in --jobs worker processes. Each finished task is saved to
+results/checkpoints/<out>/, and a rerun with the same settings and --out picks up from there; delete that folder
+to start over. --benchmarks runs a subset. Writes results/beyond_brute_force.{json,md},
 figures/beyond_brute_force.png, figures/beyond_brute_force_detail.png and results/problems/<name>.json.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import math
+import os
 import time
-from concurrent.futures import ProcessPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, as_completed
 
 import numpy as np
 
-from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, SERIES, circuits, get_backend, git_rev,
-                    md_table, noise_dict, style_axes, write_json)
+from common import (FIGURES, INK, INK2, LOSS_TEXT, MARKERS, NOISE_SCALES, RESULTS, SERIES, _jsonable,
+                    add_loss_argument, circuits, get_backend, git_rev, md_table, noise_dict, style_axes, write_json)
 
 import problem as P
 import search as S
 import sim
 import train as T
 
-LAMS = (0.04, 0.1, 0.25, 0.6)
+LAMS = (0.04, 0.1, 0.25, 0.6, 1.2)
 STEPS = 100
 EXACT_MAX = 13
 CALIBRATION = 12
@@ -52,14 +57,14 @@ def builders() -> dict:
     return {**circuits.BENCHMARKS, **circuits.LARGE_BENCHMARKS}
 
 
-def method_row(store, res: S.SearchResult, lam, lam_d, extra=None) -> dict:
-    row = S.Objective(store, lam, lam_d).row(res.d)
+def method_row(store, res: S.SearchResult, lam, lam_d, fidelity_loss, extra=None) -> dict:
+    row = S.Objective(store, lam, lam_d, fidelity_loss).row(res.d)
     return {"d": list(res.d), "J": res.J, "evaluations": res.evaluations, "seconds": res.seconds,
             "peak_ancillas": row["peak_ancillas"], "fidelity": row["fidelity"], "depth": row["depth"],
             **(extra or {})}
 
 
-def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
+def run_task(name, s, lams, steps, lam_d, exact_max, samples, fidelity_loss) -> dict:
     make_noise, simulator, label = get_backend("a")
     p = builders()[name]()
     noise = make_noise(s)
@@ -75,7 +80,8 @@ def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
     method = T.resolve_method(p, "auto", steps, len(lams))
     engine = sim.Exact(p, noise, fids=store.fidelities()) if method == "v1" else None
     t0 = time.time()
-    res = T.train_batch(p, noise, lams, lam_d=lam_d, steps=steps, method=method, engine=engine)
+    res = T.train_batch(p, noise, lams, lam_d=lam_d, steps=steps, method=method, engine=engine,
+                        fidelity_loss=fidelity_loss)
     train_seconds = (time.time() - t0) / len(lams)
     rng = np.random.default_rng(0)
     for _ in range(CALIBRATION):
@@ -85,24 +91,29 @@ def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
     rec.update(engine=method, steps=steps, train_seconds_per_run=train_seconds, eval_seconds_median=t_eval,
                train_eval_equivalents=train_equiv, runs=[])
     for lam, r in zip(lams, res["r"]):
-        dec = S.decode(p, r, noise, lam, lam_d, samples=samples, seed=0, store=store)
+        dec = S.decode(p, r, noise, lam, lam_d, samples=samples, seed=0, store=store, fidelity_loss=fidelity_loss)
         rounded = S.SearchResult(tuple(dec.info["rounded_d"]), dec.info["rounded_J"], 1, 0.0)
         budget = min(2 ** N, dec.evaluations + int(math.ceil(train_equiv)))
         methods = {
-            "rounding": method_row(store, rounded, lam, lam_d),
-            "decode": method_row(store, dec, lam, lam_d, {"pipeline_seconds": dec.seconds + train_seconds,
+            "rounding": method_row(store, rounded, lam, lam_d, fidelity_loss),
+            "decode": method_row(store, dec, lam, lam_d, fidelity_loss, {"pipeline_seconds": dec.seconds + train_seconds,
                                                           "pipeline_eval_equivalents": dec.evaluations + train_equiv,
                                                           "start_d": dec.info["start_d"]}),
-            "greedy": method_row(store, S.greedy(p, noise, lam, lam_d, store=store), lam, lam_d),
+            "greedy": method_row(store, S.greedy(p, noise, lam, lam_d, store=store, fidelity_loss=fidelity_loss),
+                                 lam, lam_d, fidelity_loss),
             "restarts@decode": method_row(store, S.local_search_restarts(p, noise, lam, lam_d, k=None, seed=1,
-                                                                         budget=dec.evaluations, store=store),
-                                          lam, lam_d, {"budget": dec.evaluations}),
+                                                                         budget=dec.evaluations, store=store,
+                                                                         fidelity_loss=fidelity_loss),
+                                          lam, lam_d, fidelity_loss, {"budget": dec.evaluations}),
             "restarts@pipeline": method_row(store, S.local_search_restarts(p, noise, lam, lam_d, k=None, seed=2,
-                                                                           budget=budget, store=store),
-                                            lam, lam_d, {"budget": budget}),
+                                                                           budget=budget, store=store,
+                                                                           fidelity_loss=fidelity_loss),
+                                            lam, lam_d, fidelity_loss, {"budget": budget}),
         }
         if exact:
-            methods["exhaustive"] = method_row(store, S.exhaustive(p, noise, lam, lam_d, store=store), lam, lam_d)
+            methods["exhaustive"] = method_row(store, S.exhaustive(p, noise, lam, lam_d, store=store,
+                                                                        fidelity_loss=fidelity_loss),
+                                               lam, lam_d, fidelity_loss)
             ref_row, ref_kind = methods["exhaustive"], "exhaustive"
         else:
             ref_row, ref_kind = min(methods.values(), key=lambda m: m["J"]), "best found"
@@ -115,6 +126,19 @@ def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
                             "reference_J": ref, "reference_peak": ref_peak, "methods": methods})
     rec["seconds"] = time.time() - t_task
     return rec
+
+
+def run_saved_task(path, settings, *task) -> dict:
+    """run_task(*task), saved to `path` with its settings, or read back from there if the settings match."""
+    if path.exists():
+        saved = json.loads(path.read_text(encoding="utf-8"))
+        if saved["settings"] == settings:
+            return saved["record"]
+    rec = run_task(*task)
+    tmp = path.with_suffix(".tmp")
+    tmp.write_text(json.dumps(_jsonable({"settings": settings, "record": rec})), encoding="utf-8")
+    os.replace(tmp, path)
+    return json.loads(path.read_text(encoding="utf-8"))["record"]
 
 
 def summarize(recs) -> dict:
@@ -223,8 +247,9 @@ def caption(out) -> str:
     c = out["config"]
     n = c["noise"]
     return ("Noise at s = 1: p1 = %g, p2 = %g, p3 = 1-(1-p2)^6, t_layer = %g µs, T1 = %s µs, T2 = %s µs; s scales error "
-            "rates by s and T1, T2 by 1/s. lam_d = %g. Training: %d Adam steps from z = 0, lr 0.1, beta 2 -> 20; "
-            "decode K = %d." % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], c["lam_d"], c["steps"],
+            "rates by s and T1, T2 by 1/s. Fidelity loss %s, lam_d = %g. Training: %d Adam steps from z = 0, lr 0.1, beta 2 -> 20; "
+            "decode K = %d." % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"],
+                                LOSS_TEXT[c["fidelity_loss"]], c["lam_d"], c["steps"],
                                 c["decode_samples"]))
 
 
@@ -236,11 +261,12 @@ def markdown(out) -> str:
     c = out["config"]
     txt = ["# Beyond brute force: trained + decode vs greedy and restarts\n\n",
            "Settings per benchmark: %d noise scales x %d lam_a = %s. %d Adam steps from z = 0, lr 0.1, beta 2 -> 20, "
-           "lam_d = %g, decode K = %d. Reference J: exhaustive search for N <= %d, otherwise the best J any method "
+           "fidelity loss %s, lam_d = %g, decode K = %d. Reference J: exhaustive search for N <= %d, otherwise the best J any method "
            "found. Evaluations are distinct schedules scored exactly; decode's training cost is given separately in "
            "evaluation equivalents (training wall time / median exact-evaluation time, plus 2^N / runs for a v1 "
            "table). Seconds are each search's own time plus its evaluations times the median exact-evaluation time. "
-           "Total wall time %.0f s with %d workers.\n\n" % (len(c["scales"]), len(c["lams"]), list(c["lams"]), c["steps"], c["lam_d"],
+           "Total wall time %.0f s with %d workers.\n\n" % (len(c["scales"]), len(c["lams"]), list(c["lams"]), c["steps"],
+                             LOSS_TEXT[c["fidelity_loss"]], c["lam_d"],
                              c["decode_samples"], c["exact_max"], out["seconds"], c["jobs"])]
     rows = []
     for n, b in out["benchmarks"].items():
@@ -282,20 +308,23 @@ def markdown(out) -> str:
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--benchmarks", nargs="+", default=None, choices=sorted(builders()))
     ap.add_argument("--jobs", type=int, default=6)
     ap.add_argument("--steps", type=int, default=STEPS)
     ap.add_argument("--lam-d", type=float, default=0.01)
+    add_loss_argument(ap)
     ap.add_argument("--exact-max", type=int, default=EXACT_MAX)
     ap.add_argument("--samples", type=int, default=S.DEFAULT_SAMPLES)
     ap.add_argument("--out", default="beyond_brute_force")
     args = ap.parse_args()
-    names = QUICK["names"] if args.quick else tuple(circuits.LARGE_BENCHMARKS)
+    names = tuple(args.benchmarks or (QUICK["names"] if args.quick else circuits.LARGE_BENCHMARKS))
     scales = QUICK["scales"] if args.quick else NOISE_SCALES
     lams = QUICK["lams"] if args.quick else LAMS
     steps = QUICK["steps"] if args.quick else args.steps
     make_noise, _, label = get_backend("a")
     out = {"config": {"script": "experiments/beyond_brute_force.py", "quick": args.quick, "benchmarks": list(names),
                       "scales": list(scales), "lams": list(lams), "steps": steps, "lam_d": args.lam_d,
+                      "fidelity_loss": args.fidelity_loss,
                       "exact_max": args.exact_max, "decode_samples": args.samples, "jobs": args.jobs,
                       "backend": label, "noise": noise_dict(make_noise(1.0)), "git": git_rev()},
            "benchmarks": {}}
@@ -306,10 +335,16 @@ def main():
             P.to_json(builders()[n](), RESULTS / "problems" / ("%s.json" % n))
     tasks = [(n, s) for n in names for s in scales]
     recs = {}
+    checkpoints = RESULTS / "checkpoints" / args.out
+    checkpoints.mkdir(parents=True, exist_ok=True)
+    settings = {"lams": list(lams), "steps": steps, "lam_d": args.lam_d, "exact_max": args.exact_max,
+                "samples": args.samples, "fidelity_loss": args.fidelity_loss}
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        futs = {pool.submit(run_task, n, s, lams, steps, args.lam_d, args.exact_max, args.samples): (n, s)
+        futs = {pool.submit(run_saved_task, checkpoints / ("%s_s%g.json" % (n, s)), settings, n, s, lams, steps,
+                            args.lam_d, args.exact_max, args.samples,
+                            args.fidelity_loss): (n, s)
                 for n, s in tasks}
-        for f in futs:
+        for f in as_completed(futs):
             n, s = futs[f]
             rec = f.result()
             recs[(n, s)] = rec

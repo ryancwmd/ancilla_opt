@@ -50,6 +50,11 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
   - `experiments/beyond_brute_force.py [--jobs 3]` (2.6 h at full size) compares them on
     `circuits.LARGE_BENCHMARKS` (N = 12-20) and writes `results/beyond_brute_force.{json,md}` and figures.
   - Trained + decode reaches the reference J in 112/112 settings. Greedy reaches it in 50-56%.
+- [x] L (`[L]` in NOTES.md): the experiment scripts report under `-log F` (`common.HEADLINE_LOSS`); pass
+  `--fidelity-loss=1-F` for the old objective. Library defaults are still `"1-F"`.
+  - `results/<toy|bench2>.json` are `-log F`; `results/<p>_1mF*` hold the 1 - F runs that `website/build.py` reads.
+  - `results/beyond_brute_force_logF.*` covers 5 of the 7 large benchmarks: decode 97/100, greedy 56/100.
+    `results/beyond_brute_force.*` is still the 1 - F run. `noise_axes.py` also still uses 1 - F.
 
 ## Module quick reference
 

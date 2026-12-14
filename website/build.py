@@ -2,6 +2,9 @@
 
     uv run python website/build.py
 
+The report uses the 1 - F objective of November 17, so it reads the <name>_1mF results
+(experiments/integration.py --fidelity-loss 1-F).
+
 Fills progress_source.html's {{tokens}} from results/*.json, inlines every ../figures/*.png as a data URI,
 and writes website/progress.html.
 """
@@ -19,8 +22,8 @@ SITE = ROOT / "website"
 SCALES = ("0.0", "0.5", "1.0", "2.0")
 
 
-def load(name: str) -> dict:
-    return json.loads((RESULTS / ("%s.json" % name)).read_text())
+def load(name: str, suffix: str = "") -> dict:
+    return json.loads((RESULTS / ("%s_1mF%s.json" % (name, suffix))).read_text())
 
 
 def scale_label(s: str) -> str:
@@ -36,7 +39,7 @@ def schedule_label(row: dict, ids: list[str]) -> str:
 
 
 def schedule_table(name: str) -> str:
-    data = load("%s_table" % name)
+    data = load(name, "_table")
     ids = data["config"]["decision_ids"]
     head = ["schedule", "peak<br>ancillas", "physical<br>qubits", "depth<br>(layers)", "2q-equiv.<br>gates"] + \
            ["F<br>%s" % scale_label(s) for s in SCALES]
@@ -51,7 +54,7 @@ def schedule_table(name: str) -> str:
 
 def flip_rows(name: str):
     res = load(name)
-    rows = load("%s_table" % name)["rows"]
+    rows = load(name, "_table")["rows"]
     lam_d = res["config"]["lam_d"]
     n = len(res["config"]["decision_ids"])
     hold = next(r for r in rows if r["schedule"] == "hold, reassigned")
