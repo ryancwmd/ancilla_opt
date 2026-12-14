@@ -30,15 +30,16 @@ def loss_grid(p, noise, lam_a, lam_d, beta, n):
     import jax
     import jax.numpy as jnp
     import loss as loss_mod
-    data = loss_mod.make_loss_data(p, noise)
+    import sim
     r = np.linspace(0.0, 1.0, n)
     rc = np.clip(r, 1e-9, 1 - 1e-9)
     z = np.log(rc) - np.log1p(-rc)
     z1, z2 = np.meshgrid(z, z, indexing="xy")
     zs = jnp.asarray(np.stack([z1.ravel(), z2.ravel()], axis=1))
-    evaluate = jax.jit(lambda batch: jax.lax.map(
-        lambda zz: loss_mod.loss_terms(zz, data, lam_a, lam_d, beta)[0], batch, batch_size=8))
-    return r, np.asarray(evaluate(zs)).reshape(n, n)
+    F = sim.soft_fidelity(p, noise, "v1").value(jax.nn.sigmoid(zs))
+    data = loss_mod.make_loss_data(p)
+    grid = jax.jit(jax.vmap(lambda zz, ff: loss_mod.loss_terms(zz, ff, jnp.zeros(2), data, lam_a, lam_d, beta)[0]))
+    return r, np.asarray(grid(zs, F)).reshape(n, n)
 
 
 def run(args) -> dict:

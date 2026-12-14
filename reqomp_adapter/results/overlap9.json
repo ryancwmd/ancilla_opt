@@ -1,0 +1,128 @@
+{
+ "problem": "overlap9",
+ "source": "Reqomp (eth-sri/Reqomp) via reqomp_adapter/run_reqomp.py",
+ "versions": {
+  "qiskit": {
+   "qiskit-terra": "0.22.0",
+   "qiskit-aer": "0.11.0",
+   "qiskit-ibmq-provider": "0.19.2",
+   "qiskit": "0.39.0"
+  },
+  "python": "3.10.22",
+  "reqomp_path": "reqomp_adapter\\vendor\\Reqomp\\reqomp"
+ },
+ "backend": "A: sim.run_discrete",
+ "noise": {
+  "p1": 0.001,
+  "p2": 0.01,
+  "p3": null,
+  "t_layer_us": 3.0,
+  "T1_us": 200.0,
+  "T2_us": 150.0,
+  "source": "defaults x1"
+ },
+ "rccx_scored_as": "ccx",
+ "runs": [
+  {
+   "budget": 1,
+   "qubits": 8,
+   "peak_ancillas": 3,
+   "depth": 21,
+   "two_qubit_equiv": 108,
+   "two_qubit_equiv_native": 78,
+   "gate_counts": {
+    "rccx": 10,
+    "cx": 6,
+    "ccx": 7
+   },
+   "n_gates": 23,
+   "reqomp_seconds": 0.009735107421875,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.40780336606493756,
+   "fidelity_1.0": 0.17953619894974554,
+   "fidelity_2.0": 0.04834969505404023
+  },
+  {
+   "budget": 2,
+   "qubits": 8,
+   "peak_ancillas": 3,
+   "depth": 21,
+   "two_qubit_equiv": 108,
+   "two_qubit_equiv_native": 78,
+   "gate_counts": {
+    "rccx": 10,
+    "cx": 6,
+    "ccx": 7
+   },
+   "n_gates": 23,
+   "reqomp_seconds": 0.008601188659667969,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.40780336606493756,
+   "fidelity_1.0": 0.17953619894974554,
+   "fidelity_2.0": 0.04834969505404023
+  },
+  {
+   "budget": 3,
+   "qubits": 8,
+   "peak_ancillas": 3,
+   "depth": 21,
+   "two_qubit_equiv": 108,
+   "two_qubit_equiv_native": 78,
+   "gate_counts": {
+    "rccx": 10,
+    "cx": 6,
+    "ccx": 7
+   },
+   "n_gates": 23,
+   "reqomp_seconds": 0.009817838668823242,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.40780336606493756,
+   "fidelity_1.0": 0.17953619894974554,
+   "fidelity_2.0": 0.04834969505404023
+  },
+  {
+   "budget": 4,
+   "qubits": 8,
+   "peak_ancillas": 3,
+   "depth": 21,
+   "two_qubit_equiv": 108,
+   "two_qubit_equiv_native": 78,
+   "gate_counts": {
+    "rccx": 10,
+    "cx": 6,
+    "ccx": 7
+   },
+   "n_gates": 23,
+   "reqomp_seconds": 0.009595155715942383,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.40780336606493756,
+   "fidelity_1.0": 0.17953619894974554,
+   "fidelity_2.0": 0.04834969505404023
+  },
+  {
+   "budget": 5,
+   "qubits": 8,
+   "peak_ancillas": 3,
+   "depth": 21,
+   "two_qubit_equiv": 108,
+   "two_qubit_equiv_native": 78,
+   "gate_counts": {
+    "rccx": 10,
+    "cx": 6,
+    "ccx": 7
+   },
+   "n_gates": 23,
+   "reqomp_seconds": 0.009080886840820312,
+   "noiseless_fidelity": 0.999999999999999,
+   "fidelity_0.0": 0.999999999999999,
+   "fidelity_0.5": 0.40780336606493756,
+   "fidelity_1.0": 0.17953619894974554,
+   "fidelity_2.0": 0.04834969505404023
+  }
+ ],
+ "failed": []
+}

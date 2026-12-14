@@ -118,10 +118,14 @@ def fidelity(problem: Problem, d, noise=None, simulator: Optional[Callable] = No
     """Fidelity of the physical schedule's output to target_state.
 
     With `simulator` (A's sim.run_discrete, or circuits.reference_run_discrete),
-    runs simulator(problem, d, noise) and returns <psi|rho|psi>. Without it, the
+    runs simulator(problem, d, noise) and returns <psi|rho|psi>, or calls
+    simulator.fidelity(problem, d, noise) when the simulator offers it
+    (sim.run_discrete does, on its active qubits only). Without it, the
     noiseless fidelity from the numpy statevector reference; then noise must be
     None or all-zero (e.g. NoiseParams.none()), so a noisy request is never
     silently answered with a noiseless number."""
+    if simulator is not None and hasattr(simulator, "fidelity"):
+        return float(simulator.fidelity(problem, tuple(d), noise))
     psi = target_vector(problem)
     if simulator is not None:
         return fidelity_of_rho(simulator(problem, tuple(d), noise), psi)

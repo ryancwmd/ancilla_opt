@@ -5,3 +5,4 @@ __pycache__/
 reqomp_adapter/.venv/
 .lavish/
 .lavish-axi/
+reqomp_adapter/vendor/

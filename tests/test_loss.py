@@ -8,6 +8,7 @@ import loss as L
 import sim
 import train as T
 from noise import NoiseParams
+import circuits
 from circuits import bench2, toy as toy_problem
 
 TOL = 1e-10
@@ -48,31 +49,49 @@ def test_extra_depth_fallback(toy):
     np.testing.assert_allclose(L.extra_depths(toy), [2.0])
 
 
+def loss_and_grad(engine, problem, z, lam_a, lam_d, beta, budget=None):
+    F, dF = engine.value_and_grad(jax.nn.sigmoid(z)[None])
+    data = L.make_loss_data(problem)
+    return jax.value_and_grad(lambda zz: L.loss_terms(zz, F[0], dF[0], data, lam_a, lam_d, beta, budget)[0])(z)
+
+
+@pytest.mark.parametrize("method", ["v1", "v2"])
 @pytest.mark.parametrize("noisy", [False, True])
 @pytest.mark.parametrize("budget", [None, 1.5])
-def test_grad_matches_finite_differences_toy(toy, noisy, budget):
+def test_grad_matches_finite_differences_toy(toy, method, noisy, budget):
     nz = NoiseParams() if noisy else NoiseParams.none()
-    data = L.make_loss_data(toy, nz)
-    f = lambda z: L.loss_terms(z, data, 0.1, 0.01, 5.0, budget)[0]
-    g = jax.grad(f)
+    eng = sim.soft_fidelity(toy, nz, method)
+    f = lambda z: float(L.total_loss(z, toy, nz, 0.1, 0.01, 5.0, budget, engine=eng))
     h = 1e-5
     for z0 in (-1.3, 0.0, 0.7, 2.5):
         z = jnp.array([z0])
-        fd = (float(f(z + h)) - float(f(z - h))) / (2 * h)
-        assert abs(float(g(z)[0]) - fd) < 1e-6
+        val, g = loss_and_grad(eng, toy, z, 0.1, 0.01, 5.0, budget)
+        assert abs(float(val) - f(z)) < TOL
+        assert abs(float(g[0]) - (f(z + h) - f(z - h)) / (2 * h)) < 1e-6
 
 
-def test_grad_matches_finite_differences_two_decisions():
+@pytest.mark.parametrize("method", ["v1", "v2"])
+def test_grad_matches_finite_differences_two_decisions(method):
     p = bench2()
-    data = L.make_loss_data(p, NoiseParams())
-    f = lambda z: L.loss_terms(z, data, 0.05, 0.01, 8.0)[0]
+    nz = NoiseParams()
+    eng = sim.soft_fidelity(p, nz, method)
+    f = lambda z: float(L.total_loss(z, p, nz, 0.05, 0.01, 8.0, engine=eng))
     z = jnp.array([0.4, -0.9])
-    g = np.asarray(jax.grad(f)(z))
+    _, g = loss_and_grad(eng, p, z, 0.05, 0.01, 8.0)
     h = 1e-5
     for i in range(2):
         e = jnp.zeros(2).at[i].set(h)
-        fd = (float(f(z + e)) - float(f(z - e))) / (2 * h)
-        assert abs(g[i] - fd) < 1e-6
+        assert abs(float(g[i]) - (f(z + e) - f(z - e)) / (2 * h)) < 1e-6
+
+
+def test_v1_and_v2_engines_agree():
+    p = bench2()
+    nz = NoiseParams()
+    r = jnp.asarray(np.random.default_rng(4).uniform(0.05, 0.95, (5, 2)))
+    F1, g1 = sim.soft_fidelity(p, nz, "v1").value_and_grad(r)
+    F2, g2 = sim.soft_fidelity(p, nz, "v2").value_and_grad(r)
+    assert np.max(np.abs(np.asarray(F1) - np.asarray(F2))) < TOL
+    assert np.max(np.abs(np.asarray(g1) - np.asarray(g2))) < TOL
 
 
 def test_total_loss_wrapper_matches(toy):
@@ -112,6 +131,20 @@ def test_train_saves_json(toy, tmp_path):
     assert d["config"]["lam_a"] == 0.1 and len(d["history"]["F"]) == 20
 
 
+def test_train_v1_equals_v2(toy):
+    a = T.train(toy, NoiseParams(), 0.08, steps=60, method="v1", out=False)
+    b = T.train(toy, NoiseParams(), 0.08, steps=60, method="v2", out=False)
+    assert np.max(np.abs(a.history["r"] - b.history["r"])) < 1e-8
+
+
+def test_train_initial_logits(toy):
+    res = T.train(toy, NoiseParams.none(), 0.01, steps=1, z0=[1.5], out=False)
+    assert res.config["z0"] == [1.5]
+    assert abs(res.history["r"][0][0] - 1 / (1 + np.exp(-1.5))) < TOL
+    a = T.initial_logits(3, seed=4, init_std=1.0)
+    assert np.allclose(a, T.initial_logits(3, seed=4, init_std=1.0)) and not np.allclose(a, 0)
+
+
 def test_sweep_matches_single_runs(toy):
     lams = [0.01, 0.05, 0.2]
     sw = T.sweep_lambda(toy, scales=(0.0, 1.0), lam_as=lams, steps=100, out=False)
@@ -120,3 +153,26 @@ def test_sweep_matches_single_runs(toy):
         for i, la in enumerate(lams):
             single = T.train(toy, NoiseParams().scaled(s), la, steps=100, out=False)
             assert abs(sw["runs"][str(s)]["r"][i][0] - single.r[0]) < 1e-8
+
+
+def test_auto_method_picks_v1_for_small_and_v2_for_large_problems(monkeypatch):
+    toy = circuits.toy()
+    chain20 = circuits.chain(circuits.chain_pattern(20), "chain20")
+    assert T.resolve_method(toy, "auto", 300, 1) == "v1"
+    assert T.resolve_method(chain20, "auto", 300, 1) == "v2"
+    assert T.resolve_method(toy, "v2", 300, 1) == "v2"
+    chain12 = circuits.chain(circuits.chain_pattern(12), "chain12")
+    assert T.resolve_method(chain12, "auto", 300, 1) == "v1"
+    assert T.resolve_method(chain12, "auto", 1, 1) == "v2"
+    assert T.resolve_method(chain12, "auto", 20, 1, barrier=True) == "v2"
+    assert T.resolve_method(circuits.chain10(), "auto", 300, 1) == "v1"
+    assert T.train(chain12, NoiseParams(), 0.1, steps=20, out=False).config["method"] == "v1"
+    with monkeypatch.context() as m:
+        m.setattr(sim, "EXACT_STATE_BYTES", 0)
+        assert T.resolve_method(chain12, "auto", 20, 1) == "v2"
+    with pytest.raises(ValueError):
+        T.resolve_method(toy, "v3", 300, 1)
+    res = T.train(toy, NoiseParams(), 0.1, steps=5, out=False)
+    assert res.config["method"] == "v1"
+    sw = T.sweep_lambda(toy, scales=(1.0,), lam_as=[0.1], steps=5, out=False)
+    assert sw["runs"]["1.0"]["method"] == "v1"

@@ -1,0 +1,88 @@
+{
+ "problem": "bench2",
+ "source": "Reqomp (eth-sri/Reqomp) via reqomp_adapter/run_reqomp.py",
+ "versions": {
+  "qiskit": {
+   "qiskit-terra": "0.22.0",
+   "qiskit-aer": "0.11.0",
+   "qiskit-ibmq-provider": "0.19.2",
+   "qiskit": "0.39.0"
+  },
+  "python": "3.10.22",
+  "reqomp_path": "reqomp_adapter\\vendor\\Reqomp\\reqomp"
+ },
+ "backend": "A: sim.run_discrete",
+ "noise": {
+  "p1": 0.001,
+  "p2": 0.01,
+  "p3": null,
+  "t_layer_us": 3.0,
+  "T1_us": 200.0,
+  "T2_us": 150.0,
+  "source": "defaults x1"
+ },
+ "rccx_scored_as": "ccx",
+ "runs": [
+  {
+   "budget": 1,
+   "qubits": 8,
+   "peak_ancillas": 2,
+   "depth": 10,
+   "two_qubit_equiv": 56,
+   "two_qubit_equiv_native": 38,
+   "gate_counts": {
+    "rccx": 6,
+    "cx": 2,
+    "ccx": 3
+   },
+   "n_gates": 11,
+   "reqomp_seconds": 0.005023002624511719,
+   "noiseless_fidelity": 0.9999999999999983,
+   "fidelity_0.0": 0.9999999999999983,
+   "fidelity_0.5": 0.6330407197362985,
+   "fidelity_1.0": 0.4068224212418825,
+   "fidelity_2.0": 0.17739412910655328
+  },
+  {
+   "budget": 2,
+   "qubits": 8,
+   "peak_ancillas": 2,
+   "depth": 10,
+   "two_qubit_equiv": 56,
+   "two_qubit_equiv_native": 38,
+   "gate_counts": {
+    "rccx": 6,
+    "cx": 2,
+    "ccx": 3
+   },
+   "n_gates": 11,
+   "reqomp_seconds": 0.0037360191345214844,
+   "noiseless_fidelity": 0.9999999999999983,
+   "fidelity_0.0": 0.9999999999999983,
+   "fidelity_0.5": 0.6330407197362985,
+   "fidelity_1.0": 0.4068224212418825,
+   "fidelity_2.0": 0.17739412910655328
+  },
+  {
+   "budget": 3,
+   "qubits": 8,
+   "peak_ancillas": 2,
+   "depth": 10,
+   "two_qubit_equiv": 56,
+   "two_qubit_equiv_native": 38,
+   "gate_counts": {
+    "rccx": 6,
+    "cx": 2,
+    "ccx": 3
+   },
+   "n_gates": 11,
+   "reqomp_seconds": 0.006201267242431641,
+   "noiseless_fidelity": 0.9999999999999983,
+   "fidelity_0.0": 0.9999999999999983,
+   "fidelity_0.5": 0.6330407197362985,
+   "fidelity_1.0": 0.4068224212418825,
+   "fidelity_2.0": 0.17739412910655328
+  }
+ ],
+ "failed": []
+}

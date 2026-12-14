@@ -2,10 +2,9 @@
 
 L(z) = (1 - F(r)) + lam_a * SmoothMax_beta(x(r)) + lam_d * sum_i r_i Delta_i,  r = sigmoid(z)
 
-F(r) is the fidelity of the soft circuit simulate_mixture(problem, r, noise) to
-problem.target_state. The per-schedule density matrices rho_d do not depend on
-r, so they are computed once (sim.schedule_rhos) and passed in as data; the
-mixture sum_d w(d) rho_d is formed inside the differentiated function.
+F(r) is the fidelity of the soft circuit to problem.target_state, from a
+soft-fidelity engine (sim.soft_fidelity: v2 gap-local by default, or v1 exact
+enumeration) that returns F and dF/dr. The other terms are plain JAX.
 """
 from __future__ import annotations
 
@@ -24,6 +23,15 @@ from noise import NoiseParams
 from problem import Problem, gap_gates, layers, physical_schedule
 
 KAPPA = 10.0  # budget-mode softplus sharpness
+FIDELITY_LOSSES = ("1-F", "-logF")
+
+
+def fidelity_term(F, fidelity_loss: str = "1-F", xp=jnp):
+    if fidelity_loss == "1-F":
+        return 1.0 - F
+    if fidelity_loss == "-logF":
+        return -xp.log(F)
+    raise ValueError("fidelity_loss must be one of %s, got %r" % (FIDELITY_LOSSES, fidelity_loss))
 
 
 # ---------------------------------------------------------------------------
@@ -86,40 +94,31 @@ def extra_depths(problem: Problem):
 
 @dataclass(frozen=True)
 class LossData:
-    """Everything the loss needs that does not depend on z, as arrays (so the
-    same compiled function serves every noise scale and lam_a)."""
-    rhos: Any      # (2^N, D, D) complex, rho_d in sim.all_schedules order
-    psi: Any       # (D,) target state
+    """The z-independent arrays of the non-fidelity terms."""
     base: Any      # (T,) live-count offset
     G: Any         # (T, N) live-count gap matrix
     delta: Any     # (N,) extra depth per decision
 
 
-def make_loss_data(problem: Problem, noise: NoiseParams | None = None) -> LossData:
-    noise = NoiseParams.none() if noise is None else noise
+def make_loss_data(problem: Problem) -> LossData:
     base, G = live_count_matrices(problem)
-    return LossData(
-        rhos=sim.schedule_rhos(problem, noise),
-        psi=sim.target_vector(problem),
-        base=jnp.asarray(base),
-        G=jnp.asarray(G),
-        delta=jnp.asarray(extra_depths(problem)),
-    )
+    return LossData(base=jnp.asarray(base), G=jnp.asarray(G), delta=jnp.asarray(extra_depths(problem)))
 
 
 jax.tree_util.register_pytree_node(
     LossData,
-    lambda ld: ((ld.rhos, ld.psi, ld.base, ld.G, ld.delta), None),
+    lambda ld: ((ld.base, ld.G, ld.delta), None),
     lambda _, xs: LossData(*xs),
 )
 
 
-def loss_terms(z, data: LossData, lam_a, lam_d, beta, budget=None):
-    """Return (loss, aux) with aux = {F, smoothmax, peak_term, depth_term, r}."""
+def loss_terms(z, F, dF_dr, data: LossData, lam_a, lam_d, beta, budget=None, fidelity_loss: str = "1-F"):
+    """Return (loss, aux) for one z, given the soft fidelity F at r = sigmoid(z)
+    and its gradient dF/dr. F enters through its tangent at r, so jax.grad of
+    the loss with respect to z is exact. aux = {F, smoothmax, peak_term,
+    depth_term, r}."""
     r = jax.nn.sigmoid(z)
-    w = sim.schedule_weights(r).astype(data.rhos.dtype)
-    rho = jnp.tensordot(w, data.rhos, axes=1)          # simulate_mixture(problem, r, noise)
-    F = sim.fidelity(rho, data.psi)
+    F_here = F + jnp.sum(dF_dr * (r - jax.lax.stop_gradient(r)))
     x = data.base + data.G @ r
     sm = smooth_max(x, beta)
     if budget is None:
@@ -127,14 +126,15 @@ def loss_terms(z, data: LossData, lam_a, lam_d, beta, budget=None):
     else:
         peak_term = lam_a * jax.nn.softplus(KAPPA * (sm - budget)) / KAPPA
     depth_term = lam_d * jnp.sum(r * data.delta)
-    loss = (1.0 - F) + peak_term + depth_term
-    return loss, {"F": F, "smoothmax": sm, "peak_term": peak_term, "depth_term": depth_term, "r": r}
+    loss = fidelity_term(F_here, fidelity_loss) + peak_term + depth_term
+    return loss, {"F": F_here, "smoothmax": sm, "peak_term": peak_term, "depth_term": depth_term, "r": r}
 
 
 def total_loss(z, problem: Problem, noise: NoiseParams | None, lam_a, lam_d=0.01, beta=20.0,
-               budget=None, data: LossData | None = None):
-    """Scalar loss L(z). Convenience wrapper; training uses loss_terms with a
-    precomputed LossData."""
-    data = make_loss_data(problem, noise) if data is None else data
-    return loss_terms(jnp.atleast_1d(jnp.asarray(z, dtype=jnp.float64)), data, lam_a, lam_d, beta,
-                      budget)[0]
+               budget=None, method: str = "v2", engine=None, fidelity_loss: str = "1-F"):
+    """Scalar loss L(z) for one z, with the soft fidelity from `engine`
+    (default sim.soft_fidelity(problem, noise, method))."""
+    engine = sim.soft_fidelity(problem, noise, method) if engine is None else engine
+    z = jnp.atleast_1d(jnp.asarray(z, dtype=jnp.float64))
+    F, g = engine.value_and_grad(jax.lax.stop_gradient(jax.nn.sigmoid(z))[None])
+    return loss_terms(z, F[0], g[0], make_loss_data(problem), lam_a, lam_d, beta, budget, fidelity_loss)[0]

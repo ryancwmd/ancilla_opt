@@ -1,0 +1,68 @@
+{
+ "problem": "toy",
+ "source": "Reqomp (eth-sri/Reqomp) via reqomp_adapter/run_reqomp.py",
+ "versions": {
+  "qiskit": {
+   "qiskit-terra": "0.22.0",
+   "qiskit-aer": "0.11.0",
+   "qiskit-ibmq-provider": "0.19.2",
+   "qiskit": "0.39.0"
+  },
+  "python": "3.10.22",
+  "reqomp_path": "reqomp_adapter\\vendor\\Reqomp\\reqomp"
+ },
+ "backend": "A: sim.run_discrete",
+ "noise": {
+  "p1": 0.001,
+  "p2": 0.01,
+  "p3": null,
+  "t_layer_us": 3.0,
+  "T1_us": 200.0,
+  "T2_us": 150.0,
+  "source": "defaults x1"
+ },
+ "rccx_scored_as": "ccx",
+ "runs": [
+  {
+   "budget": 1,
+   "qubits": 7,
+   "peak_ancillas": 1,
+   "depth": 7,
+   "two_qubit_equiv": 37,
+   "two_qubit_equiv_native": 25,
+   "gate_counts": {
+    "rccx": 4,
+    "cx": 1,
+    "ccx": 2
+   },
+   "n_gates": 7,
+   "reqomp_seconds": 0.002507925033569336,
+   "noiseless_fidelity": 0.9999999999999987,
+   "fidelity_0.0": 0.9999999999999987,
+   "fidelity_0.5": 0.7465519784719581,
+   "fidelity_1.0": 0.5609185535350708,
+   "fidelity_2.0": 0.3237278287771703
+  },
+  {
+   "budget": 2,
+   "qubits": 8,
+   "peak_ancillas": 2,
+   "depth": 6,
+   "two_qubit_equiv": 37,
+   "two_qubit_equiv_native": 25,
+   "gate_counts": {
+    "rccx": 4,
+    "cx": 1,
+    "ccx": 2
+   },
+   "n_gates": 7,
+   "reqomp_seconds": 0.003014087677001953,
+   "noiseless_fidelity": 0.9999999999999983,
+   "fidelity_0.0": 0.9999999999999983,
+   "fidelity_0.5": 0.7558323896129285,
+   "fidelity_1.0": 0.5742041335436863,
+   "fidelity_2.0": 0.3373107923468408
+  }
+ ],
+ "failed": []
+}

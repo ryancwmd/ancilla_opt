@@ -1,0 +1,772 @@
+{
+ "config": {
+  "script": "experiments/scaling.py",
+  "steps": 300,
+  "scale": 1.0,
+  "lam_a": 0.1,
+  "lam_d": 0.01,
+  "exact_max": 12,
+  "backend": "A: sim.run_discrete",
+  "noise": {
+   "p1": 0.001,
+   "p2": 0.01,
+   "p3": null,
+   "t_layer_us": 3.0,
+   "T1_us": 200.0,
+   "T2_us": 150.0,
+   "source": "defaults x1"
+  },
+  "quick": false,
+  "git": "5c2d4cd"
+ },
+ "runs": {
+  "chain": [
+   {
+    "problem": "chain2",
+    "N": 2,
+    "n_qubits": 7,
+    "active_qubits": 7,
+    "gates": 10,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 4,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 1
+    },
+    "v2_seconds": 10.611818313598633,
+    "v2_d": [
+     0,
+     0
+    ],
+    "brute_seconds": 0.7886397838592529,
+    "brute_d": [
+     0,
+     0
+    ],
+    "v1_seconds": 0.08373355865478516,
+    "v1_d": [
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "chain4",
+    "N": 4,
+    "n_qubits": 8,
+    "active_qubits": 7,
+    "gates": 16,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 8,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 2
+    },
+    "v2_seconds": 15.008707284927368,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 1.0083966255187988,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.10645151138305664,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "chain6",
+    "N": 6,
+    "n_qubits": 9,
+    "active_qubits": 7,
+    "gates": 24,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 12,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 3
+    },
+    "v2_seconds": 18.72167134284973,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 0.3081178665161133,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.17287325859069824,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "chain8",
+    "N": 8,
+    "n_qubits": 10,
+    "active_qubits": 7,
+    "gates": 31,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6,
+       7
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 16,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 4
+    },
+    "v2_seconds": 23.96295976638794,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 0.25138187408447266,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.21718788146972656,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "chain10",
+    "N": 10,
+    "n_qubits": 11,
+    "active_qubits": 7,
+    "gates": 37,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       8,
+       9
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 20,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 5
+    },
+    "v2_seconds": 30.139673709869385,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 0.469266414642334,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.44004058837890625,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "chain12",
+    "N": 12,
+    "n_qubits": 12,
+    "active_qubits": 7,
+    "gates": 45,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       10
+      ],
+      [
+       11
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 24,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 6
+    },
+    "v2_seconds": 33.433907985687256,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 1.3476240634918213,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.663280725479126,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "chain14",
+    "N": 14,
+    "n_qubits": 12,
+    "active_qubits": 7,
+    "gates": 50,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       10
+      ],
+      [
+       11,
+       12
+      ],
+      [
+       13
+      ]
+     ],
+     "largest_group": 2,
+     "branches_per_eval": 28,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 7
+    },
+    "v2_seconds": 41.235987186431885,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "problem": "chain16",
+    "N": 16,
+    "n_qubits": 12,
+    "active_qubits": 7,
+    "gates": 56,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       10
+      ],
+      [
+       11,
+       12
+      ],
+      [
+       13,
+       14,
+       15
+      ]
+     ],
+     "largest_group": 3,
+     "branches_per_eval": 34,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 7
+    },
+    "v2_seconds": 59.5397469997406,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   },
+   {
+    "problem": "chain20",
+    "N": 20,
+    "n_qubits": 12,
+    "active_qubits": 7,
+    "gates": 68,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1
+      ],
+      [
+       2,
+       3
+      ],
+      [
+       4
+      ],
+      [
+       5
+      ],
+      [
+       6,
+       7
+      ],
+      [
+       8,
+       9
+      ],
+      [
+       10
+      ],
+      [
+       11,
+       12
+      ],
+      [
+       13,
+       14,
+       15
+      ],
+      [
+       16,
+       17,
+       18
+      ],
+      [
+       19
+      ]
+     ],
+     "largest_group": 3,
+     "branches_per_eval": 44,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 9
+    },
+    "v2_seconds": 78.25486516952515,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ]
+   }
+  ],
+  "overlap": [
+   {
+    "problem": "overlapY",
+    "N": 3,
+    "n_qubits": 8,
+    "active_qubits": 8,
+    "gates": 11,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1,
+       2
+      ]
+     ],
+     "largest_group": 3,
+     "branches_per_eval": 8,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 1
+    },
+    "v2_seconds": 51.88522505760193,
+    "v2_d": [
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 1.1090424060821533,
+    "brute_d": [
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.1824634075164795,
+    "v1_d": [
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "overlapYZ",
+    "N": 5,
+    "n_qubits": 9,
+    "active_qubits": 8,
+    "gates": 15,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       3,
+       4
+      ]
+     ],
+     "largest_group": 3,
+     "branches_per_eval": 12,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 2
+    },
+    "v2_seconds": 66.56385087966919,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 1.7460286617279053,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.24573230743408203,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   },
+   {
+    "problem": "overlapYZY",
+    "N": 8,
+    "n_qubits": 10,
+    "active_qubits": 8,
+    "gates": 21,
+    "plan": {
+     "barrier": false,
+     "groups": [
+      [
+       0,
+       1,
+       2
+      ],
+      [
+       3,
+       4,
+       5,
+       6,
+       7
+      ]
+     ],
+     "largest_group": 5,
+     "branches_per_eval": 40,
+     "layout_extended_groups": 0,
+     "sync_extended_groups": 2
+    },
+    "v2_seconds": 383.06040596961975,
+    "v2_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "brute_seconds": 0.7571399211883545,
+    "brute_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v1_seconds": 0.7224185466766357,
+    "v1_d": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "v2_matches_brute": true
+   }
+  ]
+ },
+ "seconds": 823.3025705814362
+}
