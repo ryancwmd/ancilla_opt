@@ -84,6 +84,7 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <div class="grp">Context</div>
   <a href="#prior">Already tested</a>
   <a href="#benchmarks">New benchmarks</a>
+  <a href="#headline">Headline sweeps</a>
   <a href="#verdicts">Verdicts at a glance</a>
   <div class="grp">New experiments</div>
   <a href="#e1">E1 Scaling</a>
@@ -107,9 +108,10 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
 <main>
 <header>
   <h1>Final-report experiments: does differentiable ancilla reuse hold up at scale?</h1>
-  <div class="sub">What the progress report already established, what the new experiments test, and what they found. Branch <code>final-experiments</code> at {{HEAD}}, {{DATE}}.</div>
+  <div class="sub">What the progress report already established, what the new experiments test, and what they found. Branch <code>log-fidelity-headline</code>, results at {{HEAD}}, {{DATE}}.</div>
   <div class="chips">
-    <span class="chip"><b>218 tests pass</b></span>
+    <span class="chip"><b>223 tests pass</b></span>
+    <span class="chip">fidelity loss <b>&minus;log F</b></span>
     <span class="chip"><b>8</b> new experiments</span>
     <span class="chip"><b>13</b> new benchmarks, N up to 20</span>
     <span class="chip">noise at s = 1: p1 0.001, p2 0.01, T1 200 &micro;s, T2 150 &micro;s, t_layer 3 &micro;s</span>
@@ -119,7 +121,7 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
 <section id="prior">
   <div class="kicker">Context</div>
   <h2>Already tested in the progress report</h2>
-  <p class="lede">The progress report (Nov 17) validated the pipeline on two hand-written circuits, each small enough to solve by brute force.</p>
+  <p class="lede">The progress report (Nov 17) validated the pipeline on two hand-written circuits, each small enough to solve by brute force. It used 1 &minus; F as the fidelity loss; the same sweeps under &minus;log F are in <a href="#headline">Headline sweeps</a>.</p>
   <div class="scroll"><table>
     <thead><tr><th class="nosort l">benchmark</th><th class="nosort">qubits</th><th class="nosort">decisions</th><th class="nosort l">structure</th></tr></thead>
     <tbody>
@@ -153,6 +155,29 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <div class="review"><label>Notes</label><textarea data-note="benchmarks"></textarea></div>
 </section>
 
+<section id="headline">
+  <div class="kicker">Summary</div>
+  <h2>Headline sweeps under &minus;log F</h2>
+  <p class="lede">The objective is now &minus;log F + &lambda;a &middot; peak + &lambda;d &middot; extra depth. Each gate or idle step multiplies fidelity by a factor just below 1, so &minus;log F adds errors up and measures relative fidelity loss. 1 &minus; F measures absolute loss, which shrinks at high noise only because little fidelity is left to lose (<a href="#e4">E4</a>).</p>
+  <div class="scroll"><table><thead><tr><th class="nosort l">benchmark</th><th class="nosort l">fidelity loss</th><th class="nosort">flip &lambda;a, noiseless</th><th class="nosort">s = 0.5</th><th class="nosort">s = 1</th><th class="nosort">s = 2</th><th class="nosort">sweep points matching brute force</th></tr></thead><tbody>
+  {{HEADLINE}}
+  </tbody></table></div>
+  <div class="tabs" data-tabs="head">
+    <button class="on" data-show="head-toy">toy sweep</button>
+    <button data-show="head-b2">bench2 sweep</button>
+    <button data-show="head-land">bench2 landscape</button>
+  </div>
+  <div id="head-toy"><figure><img class="fig" src="{{IMG:toy_lambda_sweep.png}}" alt="Toy: trained probability of freeing against lambda_a"><figcaption>Toy: trained probability of freeing against &lambda;a. Dashed: exact brute-force flip points.</figcaption></figure></div>
+  <div id="head-b2" hidden><figure><img class="fig" src="{{IMG:bench2_lambda_sweep.png}}" alt="Benchmark 2: trained probabilities of freeing against lambda_a"><figcaption>bench2: both gaps flip together at every noise scale.</figcaption></figure></div>
+  <div id="head-land" hidden><figure><img class="fig" src="{{IMG:bench2_landscape.png}}" alt="Benchmark 2 soft-loss landscape with training paths"><figcaption>bench2 at s = 1: soft loss over both probabilities, with training paths, below and above the flip point.</figcaption></figure></div>
+  <ul class="tight">
+    <li>Training followed by rounding matches brute force at every sweep point on both circuits, under either loss.</li>
+    <li>Under &minus;log F the flip point rises with every step in noise. Under 1 &minus; F it levels off on toy and falls on bench2 from s = 1 to s = 2.</li>
+    <li><b>Which results use which loss:</b> E2, E3 and E7 use &minus;log F, except overlap13 and overlap19 in E3. E4 compares the two. E5 uses 1 &minus; F. E1 (timing), E6 (fixed peak) and E8 (fidelity tables) do not depend on the choice.</li>
+  </ul>
+  <div class="review"><label>Notes</label><textarea data-note="headline"></textarea></div>
+</section>
+
 <section id="verdicts">
   <div class="kicker">Summary</div>
   <h2>Verdicts at a glance</h2>
@@ -160,12 +185,12 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
     <thead><tr><th class="nosort l">experiment</th><th class="nosort l">hypothesis</th><th class="nosort l">verdict</th><th class="nosort l">headline</th></tr></thead>
     <tbody>
       <tr><td><a href="#e1">E1</a></td><td class="wrap">Gap-local simulation (v2) makes training cost grow with the largest overlapping group, not 2<sup>N</sup>.</td><td><span class="tag bad">not supported up to N = 12</span></td><td class="wrap">v1 is now 0.7 s at N = 12 against 33 s for v2; v2 never overtakes it where v1 is allowed.</td></tr>
-      <tr><td><a href="#e2">E2</a></td><td class="wrap">H1: training keeps matching brute force on larger, coupled circuits.</td><td><span class="tag good">supported, with decoding</span></td><td class="wrap">Optimal in 0.97-1.00 of runs after decoding; plain rounding fails on interchangeable decisions.</td></tr>
-      <tr><td><a href="#e3">E3</a></td><td class="wrap">H3: the gradient method beats cheap baselines where brute force is out of reach.</td><td><span class="tag warn">partly</span></td><td class="wrap">Beats greedy above the flip point (112/112 vs 50-56%); ties random-restart local search at equal compute.</td></tr>
+      <tr><td><a href="#e2">E2</a></td><td class="wrap">H1: training keeps matching brute force on larger, coupled circuits.</td><td><span class="tag good">supported, with decoding</span></td><td class="wrap">Optimal in 0.97-1.00 of runs after decoding; plain rounding alone falls to 0.85 on interchangeable decisions.</td></tr>
+      <tr><td><a href="#e3">E3</a></td><td class="wrap">H3: the gradient method beats cheap baselines where brute force is out of reach.</td><td><span class="tag warn">partly</span></td><td class="wrap">Reaches the best known schedule in 97/100 settings, against 56 for greedy and 86 for random restarts at equal compute. All 3 misses are at fidelity below 0.03.</td></tr>
       <tr><td><a href="#e4">E4</a></td><td class="wrap">H2: with &minus;log F, the flip point rises steadily with noise.</td><td><span class="tag good">supported for F &ge; 0.1</span></td><td class="wrap">Monotone on 6 / 6 benchmarks under &minus;log F, 0 / 6 under 1 &minus; F.</td></tr>
       <tr><td><a href="#e5">E5</a></td><td class="wrap">The idle-decay to gate-error ratio drives the decision.</td><td><span class="tag bad">not supported</span></td><td class="wrap">Both raise the flip point; freeing adds layers, so it does not escape idle decay.</td></tr>
       <tr><td><a href="#e6">E6</a></td><td class="wrap">H4: noise-awareness changes the chosen schedule at a fixed peak.</td><td><span class="tag warn">weak</span></td><td class="wrap">Only on overlap circuits, by choosing among depth ties; at most +0.017 fidelity.</td></tr>
-      <tr><td><a href="#e7">E7</a></td><td class="wrap">Training tracks the optimum as &lambda;d and a qubit budget change.</td><td><span class="tag good">mostly</span></td><td class="wrap">Flip points shift linearly with &lambda;d (by construction); budget mode optimal in 74 / 96 runs.</td></tr>
+      <tr><td><a href="#e7">E7</a></td><td class="wrap">Training tracks the optimum as &lambda;d and a qubit budget change.</td><td><span class="tag good">mostly</span></td><td class="wrap">Flip points shift linearly with &lambda;d (by construction); budget mode optimal in 81 / 96 runs.</td></tr>
       <tr><td><a href="#e8">E8</a></td><td class="wrap">H4: a noise-aware objective chooses differently from a gate-minimizing tool (Reqomp).</td><td><span class="tag warn">inconclusive</span></td><td class="wrap">Reqomp wins the toy by reordering gates and falls back to lazy uncomputation elsewhere.</td></tr>
     </tbody>
   </table></div>
@@ -206,20 +231,21 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <h2>Robustness, and decoding trained probabilities into schedules</h2>
   <div class="hyp">
     <div class="l">Hypothesis</div><div>H1 from the progress report: trained schedules keep matching brute force on larger generated circuits, including coupled ones. Added after the first run: a better decoding step (samples from r plus single-flip local search) fixes the misses that plain rounding at 0.5 causes.</div>
-    <div class="l">Setup</div><div>756 runs per benchmark: 21 &lambda;a &times; 4 noise scales &times; 9 starting points (zero, 5 random, all +2, all &minus;2, alternating), 300 Adam steps, plus a grid over the &beta; schedule, learning rate and steps.</div>
+    <div class="l">Setup</div><div>&minus;log F. 756 runs per benchmark: 21 &lambda;a in [0.01, 2] &times; 4 noise scales &times; 9 starting points (zero, 5 random, all +2, all &minus;2, alternating), 300 Adam steps, plus a grid over the &beta; schedule, learning rate and steps.</div>
     <div class="l">Verdict</div><div><span class="tag good">supported, with decoding</span></div>
   </div>
   <div class="scroll"><table class="sortable"><thead><tr><th>benchmark</th><th>N</th><th>rounding optimal</th><th>decode optimal</th><th>misses outside &plusmn;15% band (rounding &rarr; decode)</th><th>max excess J (rounding &rarr; decode)</th><th>decode exact evaluations (mean)</th><th>brute force evaluations</th></tr></thead><tbody>
   {{ROBUST}}
   </tbody></table></div>
-  <figure><img class="fig" src="{{IMG:robustness.png}}" alt="Robustness"><figcaption>Optimal fraction by starting point and by hyperparameters.</figcaption></figure>
+  <figure><img class="fig" src="{{IMG:robustness.png}}" alt="Robustness"><figcaption>Left: optimal fraction per benchmark and noise scale, rounding (open) and decoding (filled). Right: rounding over the hyperparameter grid.</figcaption></figure>
   <h3>Discussion</h3>
   <ul class="tight">
-    <li><b>Why plain rounding failed on overlap circuits.</b> Freeing A or B lowers the peak equally, so the relaxation only constrains r<sub>A</sub> + r<sub>B</sub> &asymp; 1. From a symmetric start with no noise (fidelity is 1 for every schedule, so it gives no gradient), both settle near 0.48 and round to "hold". Noiseless overlap8 was optimal in 0.84 of runs.</li>
-    <li><b>Decoding fixes it at little cost.</b> Scoring the rounded schedule, 16 samples from Bernoulli(r) and single-flip neighbours takes about 13 exact evaluations, against 256-512 for brute force. Misses outside the band fall from 49 to 0 and the worst excess cost from 0.123 to 0.004.</li>
-    <li><b>The remaining misses are a different kind.</b> On chains (17 runs) brute force frees every scratch gap at once to lower the peak; no single flip helps, so decoding cannot reach it. All are within 15% of a flip point.</li>
-    <li><b>An earlier explanation was refuted.</b> Runs that freed one gap too many were not caused by the SmoothMax peak penalty: a sharper &beta; fixed none, while decoding fixed all 31. Some noisy near-threshold misses come instead from the depth term adding per-gap costs, while freeing two gaps together adds more layers than the sum.</li>
-    <li><b>Hyperparameters barely matter:</b> 0.933-0.958 optimal over the whole &beta; &times; learning rate &times; steps grid.</li>
+    <li><b>Why plain rounding fails on overlap circuits.</b> Freeing A or B lowers the peak equally, so the relaxation mainly constrains their sum, and rounding can free one gap too many or too few. Rounding is optimal in 0.61 (overlap8) and 0.72 (overlap9) of noiseless runs, and in 0.81 and 0.71 at s = 0.5.</li>
+    <li><b>Decoding fixes most of it at little cost.</b> Scoring the rounded schedule, 16 samples from Bernoulli(r) and single-flip neighbours takes 12-15 exact evaluations on average on the three largest circuits, against 256-1024 for brute force. Misses outside the &plusmn;15% band fall from 245 to 8.</li>
+    <li><b>The 8 that remain are all chain10 at s = 2,</b> where even hold-all has F = 0.027. Seven free every scratch gap when holding is optimal and one does the reverse, with excess cost up to 0.278. No single flip connects the two schedules. Up to s = 1, decoding's worst excess cost is 0.028.</li>
+    <li><b>The rounding rates are not worse because of the loss.</b> The earlier 1 &minus; F study (0.93-0.99 on the same three circuits) swept &lambda;a only up to 0.3, so fewer points lay above the flip. On one common grid, rounding is optimal in 457 / 504 runs under &minus;log F and 448 / 504 under 1 &minus; F (E4).</li>
+    <li><b>Where the surplus gaps come from.</b> Rounding frees strictly more gaps than brute force in 238 runs. In 66 of them, 59 on chain10 at s = 2, the training loss itself prefers the miss, and using the exact depth removes every such case: the loss adds up per-gap depth costs, which can differ from the true joint depth. Decoding fixes 212 of the 238.</li>
+    <li><b>Hyperparameters matter little:</b> over the whole &beta; &times; learning rate &times; steps grid, 0.88-0.94 optimal with rounding and 0.98-1.00 with decoding. The sharpest schedule, &beta; 5 &rarr; 50, rounds best.</li>
   </ul>
   <div class="review"><label>Notes on E2</label><textarea data-note="e2"></textarea></div>
 </section>
@@ -229,21 +255,27 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <h2>Beyond brute force: gradient method against greedy and random restarts</h2>
   <div class="hyp">
     <div class="l">Hypothesis</div><div>H3: greedy is competitive while N is small, but the gradient method pays off once brute force is out of reach.</div>
-    <div class="l">Setup</div><div>7 benchmarks with N = 12-20; 4 noise scales &times; &lambda;a &isin; {0.04, 0.1, 0.25, 0.6}; 100 Adam steps then decode. Baselines: greedy (best single flip from hold-all until none helps), and best-of-k random starts each followed by local search, given either decode's evaluation budget or the whole pipeline's cost including training. Reference: exhaustive search for N &le; 13, otherwise the best schedule any method found.</div>
+    <div class="l">Setup</div><div>&minus;log F on 5 benchmarks with N = 12-20; 4 noise scales &times; &lambda;a &isin; {0.04, 0.1, 0.25, 0.6, 1.2}. overlap13 and overlap19 were run only under 1 &minus; F, without &lambda;a = 1.2, and are marked in the table. 100 Adam steps then decode. Baselines: greedy (best single flip from hold-all until none helps), and best-of-k random starts each followed by local search, given either decode's evaluation budget or the whole pipeline's cost including training. Reference: exhaustive search for N &le; 13, otherwise the best schedule any method found.</div>
     <div class="l">Verdict</div><div><span class="tag warn">partly supported</span></div>
   </div>
   <div class="scroll"><table class="sortable"><thead><tr><th>benchmark</th><th>N</th><th>rounding</th><th>decode</th><th>greedy</th><th>restarts, decode's budget</th><th>restarts, pipeline's budget</th><th>pipeline cost (eval. equiv.)</th><th>greedy cost (evals)</th></tr></thead><tbody>
   {{BEYOND}}
   </tbody></table></div>
-  <div style="font-size:12.5px;color:var(--muted)">Share of the 16 settings per benchmark where each method reaches the reference cost J.</div>
-  <figure><img class="fig" src="{{IMG:beyond_brute_force.png}}" alt="Beyond brute force"><figcaption>Top: share of settings at the reference J. Bottom: cost in exact evaluations; hatched = training converted to evaluation equivalents; dotted = 2<sup>N</sup>.</figcaption></figure>
+  <div style="font-size:12.5px;color:var(--muted)">Share of settings per benchmark where each method reaches the reference cost J: 20 settings each, 16 for the two 1 &minus; F rows. The figure and the discussion cover the five &minus;log F benchmarks.</div>
+  <div class="scroll"><table><thead><tr><th class="nosort l">settings (&minus;log F)</th><th class="nosort">count</th><th class="nosort">rounding</th><th class="nosort">decode</th><th class="nosort">greedy</th><th class="nosort">restarts, decode's budget</th><th class="nosort">restarts, pipeline's budget</th></tr></thead><tbody>
+  {{BEYOND_REGIMES}}
+  </tbody></table></div>
+  <figure><img class="fig" src="{{IMG:beyond_brute_force_logF.png}}" alt="Beyond brute force"><figcaption>Top: share of settings at the reference J. Bottom: cost in exact evaluations; hatched = training converted to evaluation equivalents; dotted = 2<sup>N</sup>.</figcaption></figure>
   <h3>Discussion</h3>
   <ul class="tight">
-    <li><b>Where gradients win:</b> above the flip point (&lambda;a &ge; 0.25), lowering the peak needs several gaps freed together. Greedy starts from hold-all, sees no single flip that lowers the peak, and stops: all 53 of its misses end at a higher peak, with excess cost up to 0.48. The relaxation moves all decisions at once and finds the joint move.</li>
-    <li><b>Training does most of the work.</b> Plain rounding of the trained probabilities already reaches the reference on 6 of 7 benchmarks; decoding is needed only on overlap13 (0.62 &rarr; 1.00).</li>
-    <li><b>Where it does not:</b> below the flip point greedy ties it at 1-3% of the cost. And given the same total compute as training plus decoding, random-restart local search ties it on 5 of 7 benchmarks (it loses on chain16 and overlap15).</li>
-    <li><b>What this means for the claim.</b> The gradient method is reliable and handles joint decisions that defeat greedy, but it is not clearly more efficient than generic stochastic search on these circuits. The honest claim is reliability and a principled noise-aware objective, not speed.</li>
-    <li><b>Caveats:</b> above N = 13 the reference is the best found, not a proven optimum. This experiment ran before the fast all-schedule evaluator: its exhaustive search scored schedules one at a time (367 s at N = 13), and its N = 12 training used the slower v1. With the new evaluator, exhaustive search at N = 12 takes about 1 s (E1), so "beyond brute force" now starts at a larger N than this experiment assumed. The schedules found and the comparison with greedy are unaffected.</li>
+    <li><b>Where gradients win.</b> In the 44 settings where the best schedule has a lower peak than hold-all, decoding finds it every time and greedy never does. Greedy starts from hold-all, sees no single flip that pays off, and stops at the higher peak, with excess cost up to 1.16. The relaxation moves all decisions at once.</li>
+    <li><b>Where it does not.</b> In the 56 settings where keeping the peak is best, greedy is right every time, at 1-4% of the pipeline's cost.</li>
+    <li><b>Random restarts stay competitive.</b> Given the same compute as training plus decoding they reach the reference in 86 / 100 settings: level on overlap15, slightly ahead on chain12 (20 against 19 of 20), tied on overlap12, and behind on chain16 (15 of 20) and chain20 (12 of 20). Given only decoding's budget they reach it in 6.</li>
+    <li><b>All 3 misses are at s = 2.</b> On chain12, chain16 and overlap15, training frees the scratch gaps where keeping the higher peak is better, and no single flip leads back; excess cost is 0.02-0.13. Every schedule compared there has F below 0.03. Up to s = 1, decoding reaches the reference in 75 / 75 settings.</li>
+    <li><b>Training does most of the work.</b> Rounding alone reaches the reference in 94 / 100; decoding adds 3, all on overlap circuits.</li>
+    <li><b>What this means for the claim.</b> The method is reliable on joint decisions that defeat greedy, at fidelities where the comparison means something. It is not clearly more efficient than stochastic search, so the claim is reliability and a principled noise-aware objective, not speed.</li>
+    <li><b>Under 1 &minus; F</b> the conclusion is the same: decoding reached the reference in 112 / 112 settings over all seven benchmarks, greedy in 50-56% per benchmark.</li>
+    <li><b>Caveats:</b> above N = 13 the reference is the best schedule found, not a proven optimum. At N = 12 training uses the exact engine, and its cost here is charged as a share of a full 2<sup>N</sup> table scored one schedule at a time; the fast evaluator does that table in about 1 s (E1), so exhaustive search is the better choice at that size.</li>
   </ul>
   <div class="review"><label>Notes on E3</label><textarea data-note="e3"></textarea></div>
 </section>
@@ -262,7 +294,7 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
     <li>Under 1 &minus; F the fidelity gap between holding and freeing shrinks as both fidelities fall toward 0, so the flip point turns over around s = 0.5-1 on every benchmark. Under &minus;log F the gap is a ratio, which keeps growing: the flip point rises on 6 / 6 benchmarks while F &ge; 0.1, also on a fine noise grid.</li>
     <li>It turns over only near the fidelity floor (shaded), where the circuit output is close to random and the comparison stops meaning much.</li>
     <li>Training under &minus;log F stays reliable: 457 / 504 runs optimal, against 448 / 504 under 1 &minus; F on the same grid.</li>
-    <li><b>Recommendation:</b> report results under &minus;log F, or both. It gives the intuitive behaviour that worse hardware makes extra gates more expensive.</li>
+    <li><b>Decision:</b> the headline results now use &minus;log F. It gives the intuitive behaviour that worse hardware makes extra gates more expensive. Claims are limited to F &ge; 0.1; below that the flip point turns over (chain10 falls from 0.83 at s = 1 to 0.36 at s = 2) and the misses in E2 and E3 become costly.</li>
   </ul>
   <div class="review"><label>Notes on E4</label><textarea data-note="e4"></textarea></div>
 </section>
@@ -272,7 +304,7 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <h2>Gate error and idle decay varied separately</h2>
   <div class="hyp">
     <div class="l">Hypothesis</div><div>The decision is driven by the ratio of idle decay (the cost of holding) to gate error (the cost of freeing). The noise scale s moves both together, so it never varies the quantity that should matter.</div>
-    <div class="l">Setup</div><div>A 13 &times; 13 grid of gate-error scale &times; idle-decay scale (each 0.125-8&times;), exact flip points and optimal schedules on every benchmark.</div>
+    <div class="l">Setup</div><div>A 13 &times; 13 grid of gate-error scale &times; idle-decay scale (each 0.125-8&times;), exact flip points and optimal schedules on every benchmark. Flip points here use 1 &minus; F; this study has not been rerun under &minus;log F.</div>
     <div class="l">Verdict</div><div><span class="tag bad">not supported</span></div>
   </div>
   <figure><img class="fig" src="{{IMG:noise_axes_flips.png}}" alt="Flip points over the noise grid"><figcaption>First flip point over gate-error scale (vertical) and idle-decay scale (horizontal).</figcaption></figure>
@@ -309,7 +341,7 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <h2>Depth weight &lambda;d and budget mode</h2>
   <div class="hyp">
     <div class="l">Questions</div><div>Two open questions from the spec: how much does the depth weight matter (fixed at 0.01 so far), and is budget mode (penalize only peaks above B) usable? Hypothesis: training keeps finding the optimum as both change.</div>
-    <div class="l">Setup</div><div>&lambda;d &isin; {0, 0.005, 0.01, 0.02, 0.05} on all six brute-forceable benchmarks; budget B from 0.5 to 3.5 against brute force under the same budget objective.</div>
+    <div class="l">Setup</div><div>&lambda;d &isin; {0, 0.005, 0.01, 0.02, 0.05} on all six brute-forceable benchmarks; budget B from 0.5 to 3.5 at &lambda;a = 0.3 and 1 against brute force under the same budget objective. &minus;log F, &lambda;a sweep over [0.01, 2].</div>
     <div class="l">Verdict</div><div><span class="tag good">mostly supported</span></div>
   </div>
   <div class="tabs" data-tabs="sens">
@@ -320,9 +352,10 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <div id="sens-b" hidden><figure><img class="fig" src="{{IMG:sensitivity_budget.png}}" alt="Budget mode"><figcaption>Peak chosen against budget B. Markers: trained. Dashed: brute force.</figcaption></figure></div>
   <h3>Discussion</h3>
   <ul class="tight">
-    <li>Flip points move linearly with &lambda;d, with slope equal to the extra depth of the schedule flipped to. This follows from the objective being linear, so it is a sanity check, not a finding. The useful point: on deep circuits (chain10, +14 layers) the depth term, not noise, sets where freeing pays off.</li>
-    <li>Training stays optimal on at least 95% of each sweep, except noiseless overlap circuits (the tie later fixed by decoding in E2).</li>
-    <li>Budget mode is optimal in 74 / 96 runs. At B = 1.5 brute force accepts overshooting the soft budget to keep fidelity and training does not, so the penalty is too soft to act as a hard budget.</li>
+    <li>Flip points move linearly with &lambda;d, with slope equal to the extra depth of the schedule flipped to over the ancillas it saves. This follows from the objective being linear, so it is a sanity check, not a finding. Under &minus;log F noise carries more of the flip point than it did under 1 &minus; F: on chain10 at s = 1 the depth term supplies 0.14 of 0.83, against 0.14 of 0.20.</li>
+    <li>Trained and rounded schedules are optimal on at least 95% of each sweep, with three exceptions: overlap circuits without noise (0.24-0.67 for &lambda;d &gt; 0) and at s = 0.5 (0.71-0.90), and chain10 at s = 2 (0.62-0.90 for &lambda;d &le; 0.01). This study uses plain rounding; decoding recovers most of these (E2).</li>
+    <li>Budget mode is optimal in 81 / 96 runs. Twelve of the 15 misses are noiseless overlap circuits. Two are at B = 1.5, where brute force accepts overshooting the soft budget to keep fidelity and training does not.</li>
+    <li><b>&lambda;a = 0.3 is too weak to enforce a budget under &minus;log F.</b> At s = 1 only toy lowers its peak; every other circuit stays over a budget it could meet. &lambda;a has to exceed the flip point, so a budget needs a larger weight or a hard constraint.</li>
   </ul>
   <div class="review"><label>Notes on E7</label><textarea data-note="e7"></textarea></div>
 </section>
@@ -351,8 +384,10 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <h2>Caveats to disclose</h2>
   <details open><summary>Benchmarks are synthetic</summary>The chain and overlap families were built for this study, and their gaps are derived by a simplified analysis, not Reqomp's. The overlap family's exact ties come partly from its symmetric construction.</details>
   <details><summary>Robustness and sensitivity train with the exact engine</summary>They use fidelity tables from brute force rather than v2; a v2 spot check matched to 1e-15 on every benchmark.</details>
+  <details open><summary>Results are weakest near the fidelity floor</summary>At s = 2 the larger circuits have F of about 0.02-0.04 whatever the schedule. There the output is close to random, &minus;log F flip points turn over, and decoding can miss by up to 0.28 in J. Headline claims are limited to F &ge; 0.1.</details>
+  <details><summary>Two large circuits were not rerun under &minus;log F</summary>overlap13 and overlap19 in E3 use 1 &minus; F. overlap13 is the circuit where decoding mattered most under that loss (rounding 0.62, decoding 1.00).</details>
   <details><summary>Above N = 13 there is no proven optimum</summary>E3's reference beyond exhaustive search is the best schedule any method found.</details>
-  <details><summary>The brute-force line has moved</summary>The fast all-schedule evaluator brings exhaustive search at N = 12 to about 1 s. It is currently capped at N = 12 (<code>sim.MAX_EXACT_DECISIONS</code>), so how far exact search now reaches is untested. E3's costs predate it; its schedules are unaffected.</details>
+  <details><summary>The brute-force line has moved</summary>The fast all-schedule evaluator brings exhaustive search at N = 12 to about 1 s. It is currently capped at N = 12 (<code>sim.MAX_EXACT_DECISIONS</code>), so how far exact search now reaches is untested. E3 still scores its exhaustive reference one schedule at a time, so its cost columns overstate exhaustive search.</details>
   <details><summary>Fixed gate order</summary>The method never reorders commuting gates, which is the whole of Reqomp's advantage on the toy.</details>
   <details><summary>Noise parameters are the spec's defaults</summary>Not yet replaced by a cited device backend.</details>
   <div class="review"><label>Notes on caveats</label><textarea data-note="caveats"></textarea></div>
@@ -362,10 +397,9 @@ ul.tight{margin:6px 0;padding-left:20px} ul.tight li{margin:3px 0}
   <div class="kicker">Wrap-up</div>
   <h2>What is left</h2>
   <ul class="tight">
-    <li><b>Decide the fidelity loss for the final report.</b> E4 favours &minus;log F; the headline tables currently use 1 &minus; F.</li>
     <li><b>Frame the central claim around E3:</b> reliability on joint decisions and a noise-aware objective, not speed over stochastic search.</li>
     <li><b>Measure where exact search actually stops.</b> Lift the N = 12 cap on the fast evaluator and time it at N = 14-20. If it stays cheap, E1 and E3 need larger circuits to show any advantage for v2 and for gradient search.</li>
-    <li><b>Optional:</b> rerun E3 with the fast evaluator to refresh its cost columns; cite device noise numbers; reordering commuting gates (deferred).</li>
+    <li><b>Optional:</b> run overlap13 and overlap19 under &minus;log F (about 2.5 hours); rerun E5 under &minus;log F; cite device noise numbers; reordering commuting gates (deferred).</li>
     <li><b>Final website, presentation and demo</b> (December 17).</li>
   </ul>
   <div class="review"><label>Notes on what is left</label><textarea data-note="next"></textarea></div>

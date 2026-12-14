@@ -67,10 +67,18 @@ for r in robust:
         f"<tr><td>{r[0]}</td><td>{r[1]}</td><td>{ro:.3f}</td><td class=\"{cls}\">{de:.3f}</td>"
         f"<td>{r[9]} &rarr; {r[10]}</td><td>{r[7]} &rarr; {r[8]}</td><td>{r[11].split('/')[0].strip()}</td><td>{r[12]}</td></tr>")
 
-beyond = md_table((root / "results/beyond_brute_force.md").read_text(encoding="utf-8"), "| benchmark | N | method")
-by = {}
-for r in beyond:
-    by.setdefault((r[0], r[1]), {})[r[2]] = r
+def beyond_rows(name):
+    by = {}
+    for r in md_table((root / f"results/{name}.md").read_text(encoding="utf-8"), "| benchmark | N | method"):
+        by.setdefault((r[0], r[1]), {})[r[2]] = r
+    return by
+
+
+# -log F where it was run; benchmarks run only under 1 - F are marked.
+by = beyond_rows("beyond_brute_force_logF")
+for (b, N), m in beyond_rows("beyond_brute_force").items():
+    if (b, N) not in by:
+        by[(b + " (1 &minus; F)", N)] = m
 beyond_html = []
 for (b, N), m in by.items():
     def share(k):
@@ -81,6 +89,32 @@ for (b, N), m in by.items():
     beyond_html.append(
         f"<tr><td>{b}</td><td>{N}</td>{share('rounding')}{share('decode')}{share('greedy')}"
         f"{share('restarts@decode')}{share('restarts@pipeline')}<td>{pipe}</td><td>{m['greedy'][7]}</td></tr>")
+
+beyond_json = json.loads((root / "results/beyond_brute_force_logF.json").read_text(encoding="utf-8"))
+settings = []
+for b, rec in beyond_json["benchmarks"].items():
+    hold_peak = {"chain": 2, "overl": 3}[b[:5]]
+    for s, sc in rec["scales"].items():
+        settings += [(float(s), run["reference_peak"] < hold_peak, run["methods"]) for run in sc["runs"]]
+regimes_html = []
+for label, keep in (("all", lambda s, lower: True), ("best schedule lowers the peak", lambda s, lower: lower),
+                    ("best schedule keeps the peak", lambda s, lower: not lower), ("noise up to s = 1", lambda s, lower: s <= 1),
+                    ("noise s = 2", lambda s, lower: s == 2)):
+    ms = [m for s, lower, m in settings if keep(s, lower)]
+    cells = "".join(f"<td>{sum(m[k]['best'] for m in ms)}</td>"
+                    for k in ("rounding", "decode", "greedy", "restarts@decode", "restarts@pipeline"))
+    regimes_html.append(f'<tr><td class="l">{label}</td><td>{len(ms)}</td>{cells}</tr>')
+
+headline_html = []
+for b in ("toy", "bench2"):
+    for suffix, loss in (("", "&minus;log F"), ("_1mF", "1 &minus; F")):
+        res = json.loads((root / f"results/{b}{suffix}.json").read_text(encoding="utf-8"))
+        flips = res["brute_force"]["flip_thresholds"]
+        points = sum(len(x["rounded"]) for x in res["sweep"].values())
+        wrong = sum(len(x) for x in res["rounding_mismatches"].values())
+        headline_html.append(f"<tr><td>{b}</td><td class=\"l\">{loss}</td>" + "".join(
+            f"<td>{flips[s][0]['lam_a']:.4f}</td>" for s in ("0.0", "0.5", "1.0", "2.0"))
+            + f"<td>{points - wrong} / {points}</td></tr>")
 
 bench_md = (root / "results/benchmarks.md").read_text(encoding="utf-8")
 scales = ["0.0", "0.5", "1.0", "2.0"]
@@ -133,6 +167,8 @@ html = (tpl.replace("{{SCALING_CHAIN}}", scaling_rows("chain"))
         .replace("{{SCALING_OVERLAP}}", scaling_rows("overlap"))
         .replace("{{ROBUST}}", "\n".join(robust_html))
         .replace("{{BEYOND}}", "\n".join(beyond_html))
+        .replace("{{BEYOND_REGIMES}}", "\n".join(regimes_html))
+        .replace("{{HEADLINE}}", "\n".join(headline_html))
         .replace("{{RQ_TABS}}", "".join(tabs))
         .replace("{{RQ_TABLES}}", "\n".join(tables))
         .replace("{{HEAD}}", head)
