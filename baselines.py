@@ -49,17 +49,18 @@ def hold_all_reassigned(problem: Problem, noise=None, simulator: Optional[Callab
     return {"schedule": "hold_all_reassigned", **out}
 
 
-def schedule_table(problem: Problem, noise=None, simulator: Optional[Callable] = None) -> list[dict]:
+def schedule_table(problem: Problem, noise=None, simulator: Optional[Callable] = None,
+                   max_decisions: int = MAX_BRUTE_FORCE_DECISIONS) -> list[dict]:
     """evaluate() for every one of the 2^N schedules (all-hold first). A
     simulator with a fidelities(problem, noise) method (sim.run_discrete) is
-    asked for all of them at once."""
+    asked for all of them at once. Raises ValueError above max_decisions."""
     n = len(problem.decisions)
-    if n > MAX_BRUTE_FORCE_DECISIONS:
+    if n > max_decisions:
         raise ValueError("brute force refuses N = %d decisions (limit %d): 2^N schedules"
-                         % (n, MAX_BRUTE_FORCE_DECISIONS))
+                         % (n, max_decisions))
     schedules = E.all_schedules(problem)
     if hasattr(simulator, "fidelities"):
-        fids = dict(zip(schedules, simulator.fidelities(problem, noise)))
+        fids = dict(zip(schedules, simulator.fidelities(problem, noise, max_decisions=max_decisions)))
         simulator = types.SimpleNamespace(fidelity=lambda _problem, d, _noise: fids[d])
     return [E.evaluate(problem, d, noise, simulator) for d in schedules]
 
