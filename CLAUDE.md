@@ -31,7 +31,7 @@ Checked values on the toy: logical layers 7 and 7, physical layers 7 and 9, and 
 ## Integration status (`main`)
 
 `agent-a` and `agent-b` are merged into `main`; the final-report work (`[F]` in NOTES.md) adds v2, the parametric
-benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 176 passed (~4.5 min).
+benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 218 passed (~4.5 min).
 
 - [x] A1-A3: `sim.py`, `noise.py`, `loss.py`, `train.py`, with v2 gap-local `simulate_mixture`; training picks
   v1 or v2 by cost (`method="auto"`)
@@ -50,6 +50,13 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
   - `experiments/beyond_brute_force.py [--jobs 3]` (2.6 h at full size) compares them on
     `circuits.LARGE_BENCHMARKS` (N = 12-20) and writes `results/beyond_brute_force.{json,md}` and figures.
   - Trained + decode reaches the reference J in 112/112 settings. Greedy reaches it in 50-56%.
+- [x] Final report (`[R]` in NOTES.md): every experiment script takes `--fidelity-loss=-logF` and `--out`; the
+  report's results are the `*_logF` files in `results/` and `figures/`.
+  - `uv run python website/build_report.py` fills `website/report_source.html` and writes the standalone
+    `website/report.html`. It stops if any `{{token}}` is left unfilled.
+  - `experiments/scaling.py` brute-forces up to `--brute-max` (20) decisions; `--large <name>` adds a
+    `LARGE_BENCHMARKS` circuit. `scaling.py`, `sensitivity.py`, `noise_axes.py` and `landscape.py` take
+    `--replot`.
 
 ## Module quick reference
 
@@ -92,8 +99,8 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 17
 - Noise objects are duck-typed in B's code: anything with `p1`, `p2`, `p3`, `t_layer_us`, `T1_us`, `T2_us`.
 - **N** (noise studies): `NoiseParams.scaled_axes(gate, inv_t1, inv_t2)`; `fidelity_loss="1-F"|"-logF"` on the
   loss, training and `baselines` objective and flip functions.
-  - `sim.schedule_fidelities(p, noise)` gives all 2^N F_d fast (meet-in-the-middle over the plan);
-    `baselines.schedule_table` uses it when given `sim.run_discrete`.
+  - `sim.schedule_fidelities(p, noise, max_decisions=12)` gives all 2^N F_d fast (meet-in-the-middle over the
+    plan); `baselines.schedule_table(..., max_decisions=12)` uses it when given `sim.run_discrete`.
   - `experiments/noise_tables.py`: `table(name, noise)` gives benchmark rows for noise sweeps.
   - `experiments/noise_axes.py`, `noise_aware.py`, `log_fidelity.py` (each `--quick`, `--out`) write
     `results/<name>.{json,md}` and figures.

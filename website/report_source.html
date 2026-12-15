@@ -1,0 +1,697 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Differentiable Ancilla Reuse: Final Report</title>
+<meta name="claude:search" content="A course final report on learning when to uncompute and reuse ancilla qubits in quantum circuits by gradient descent over a relaxed, noise-aware objective. It explains the problem, method and benchmarks, then tests seven hypotheses with tables and figures against brute force, greedy search and Reqomp. Purple-accented research write-up on a pale background.">
+<style>
+  :root {
+    --bg: #F3F8FF;
+    --ink: #2B2140;
+    --ink-2: #5B5070;
+    --accent: #4A2A78;
+    --accent-2: #7A4DB5;
+    --accent-3: #C98BCB;
+    --card: #FFFFFF;
+    --rule: #DDD3EA;
+    --tint: #EEE6F7;
+  }
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  }
+  main { max-width: 860px; margin: 0 auto; padding: 0 16px 72px; }
+  header {
+    margin: 0 -16px 8px;
+    padding: 48px 16px 28px;
+    border-bottom: 3px solid var(--accent-3);
+  }
+  .eyebrow { color: var(--accent-2); font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; font-size: 13px; margin: 0; }
+  h1 { color: var(--accent); font-size: clamp(28px, 5vw, 38px); line-height: 1.2; margin: 8px 0 12px; }
+  .byline { color: var(--ink-2); margin: 0; font-size: 15px; }
+  h2 {
+    color: var(--accent);
+    font-size: 23px;
+    margin: 48px 0 12px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--rule);
+  }
+  h3 { color: var(--accent-2); font-size: 18px; margin: 28px 0 8px; }
+  p, li { max-width: 72ch; }
+  a { color: var(--accent-2); }
+  strong { color: var(--accent); }
+  .objective {
+    background: var(--card);
+    border-left: 4px solid var(--accent-2);
+    border-radius: 0 10px 10px 0;
+    padding: 14px 18px;
+    font-size: 17px;
+    margin: 20px 0;
+  }
+  .callout {
+    background: var(--tint);
+    border-radius: 10px;
+    padding: 12px 18px;
+    margin: 18px 0;
+  }
+  .callout p { margin: 6px 0; }
+  .toc { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; padding: 14px 20px; margin: 22px 0; }
+  .toc ol { margin: 6px 0 0; padding-left: 22px; columns: 2; column-gap: 28px; }
+  .toc li { font-size: 15px; break-inside: avoid; }
+  .toc .label { font-weight: 700; color: var(--accent); }
+  dl.terms { display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 18px; margin: 16px 0; }
+  dl.terms dt { font-weight: 650; color: var(--accent); }
+  dl.terms dd { margin: 0; max-width: 64ch; }
+  @media (max-width: 560px) { dl.terms { grid-template-columns: 1fr; } dl.terms dd { margin-bottom: 6px; } }
+  .claim { background: var(--card); border: 1px solid var(--rule); border-radius: 12px; margin: 16px 0 18px; overflow: hidden; }
+  .claim > div { display: grid; grid-template-columns: 7.5em 1fr; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--rule); }
+  .claim > div:last-child { border-bottom: none; }
+  .claim .k { color: var(--accent-2); font-weight: 650; font-size: 14px; padding-top: 1px; }
+  .claim .v { max-width: 66ch; }
+  @media (max-width: 560px) { .claim > div { grid-template-columns: 1fr; gap: 2px; } }
+  .tag { display: inline-block; font-size: 12.5px; font-weight: 650; border-radius: 999px; padding: 1px 10px; margin-right: 6px; white-space: nowrap; }
+  .tag.yes { background: var(--accent-2); color: #fff; }
+  .tag.part { background: var(--tint); color: var(--accent); border: 1px solid var(--accent-3); }
+  .tag.no { background: transparent; color: var(--ink-2); border: 1px solid var(--ink-2); }
+  figure {
+    margin: 26px 0;
+    background: var(--card);
+    border: 1px solid var(--rule);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  figure.wide { width: min(1180px, calc(100vw - 32px)); position: relative; left: 50%; transform: translateX(-50%); }
+  figure.narrow img { max-width: 720px; margin: 0 auto; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { color: var(--ink-2); font-size: 14px; margin: 10px 4px 2px; }
+  figcaption b { color: var(--accent); }
+  .table-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; margin: 14px 0 6px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th { text-align: left; vertical-align: bottom; color: var(--accent); font-weight: 600; line-height: 1.3; padding: 9px 10px; border-bottom: 2px solid var(--accent-3); }
+  th:not(:first-child) { text-align: right; }
+  th.l { text-align: left; }
+  td { padding: 7px 10px; border-bottom: 1px solid var(--rule); white-space: nowrap; }
+  td.wrap { white-space: normal; min-width: 16em; }
+  tr:last-child td { border-bottom: none; }
+  td.num { text-align: right; }
+  td.hi { font-weight: 700; color: var(--accent); }
+  tr.group td { background: var(--tint); font-weight: 650; color: var(--accent); }
+  .table-caption { color: var(--ink-2); font-size: 14px; margin: 0 4px 20px; }
+  .math { overflow-x: auto; background: var(--card); border: 1px solid var(--rule); border-radius: 12px; padding: 14px 16px; margin: 14px 0; }
+  math { font-size: 1.12em; }
+  .math math { margin: 6px 0; }
+  ol.steps { padding-left: 22px; }
+  ol.steps li { margin: 6px 0; }
+  footer { color: var(--ink-2); font-size: 13px; margin-top: 56px; border-top: 1px solid var(--rule); padding-top: 14px; }
+  footer code { font-size: 12.5px; }
+  @media print {
+    body { background: #fff; }
+    figure.wide { width: 100%; left: 0; transform: none; }
+    figure, .table-wrap, .math, .claim { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<main>
+
+<header>
+  <p class="eyebrow">Final report · CMSC498Z / CMSC838B · Fall 2026</p>
+  <h1>Differentiable Ancilla Reuse</h1>
+  <p class="byline">Evan and Ryan · {{date}}</p>
+</header>
+
+<div class="objective">
+  We learn when the scratch qubits of a quantum circuit should be uncomputed and reused. Each such choice is
+  relaxed into a probability, the whole family of resulting circuits is simulated at once with noise, and
+  gradient descent trades the number of qubits against fidelity and depth.
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <span class="label">Contents</span>
+  <ol>
+    <li><a href="#intro">Introduction</a></li>
+    <li><a href="#method">Method</a></li>
+    <li><a href="#setup">Benchmarks and noise model</a></li>
+    <li><a href="#r1">Result 1: gradients find the optimum</a></li>
+    <li><a href="#r2">Result 2: robustness and decoding</a></li>
+    <li><a href="#r3">Result 3: beyond brute force</a></li>
+    <li><a href="#r4">Result 4: what noise changes</a></li>
+    <li><a href="#r5">Result 5: depth weight and qubit budgets</a></li>
+    <li><a href="#r6">Result 6: cost of the simulation</a></li>
+    <li><a href="#r7">Result 7: comparison with Reqomp</a></li>
+    <li><a href="#limits">Limitations</a></li>
+    <li><a href="#conclusion">Conclusion</a></li>
+  </ol>
+</nav>
+
+<h2 id="intro">1. Introduction</h2>
+
+<h3>Scratch qubits and why reusing them matters</h3>
+<p>
+  Quantum computers today have few qubits, and every qubit a circuit occupies adds noise. Many circuits use
+  <strong>ancillas</strong>: scratch qubits that hold an intermediate value, such as <i>a</i> = c1 AND c2, so
+  that later gates can use it. An ancilla can be <strong>uncomputed</strong> (its value erased by running its
+  computation backwards), after which the qubit is clean and another ancilla can use it. Reusing qubits this way
+  lowers the number of qubits a circuit needs at once.
+</p>
+
+<h3>The decision we optimize</h3>
+<p>
+  When an ancilla's value is used more than once, the stretch between two uses (a <strong>gap</strong>) offers a
+  choice:
+</p>
+<ul>
+  <li><strong>Hold</strong> the ancilla through the gap. Its qubit stays occupied and decays while it waits.</li>
+  <li><strong>Free</strong> it: uncompute right after the earlier use and recompute right before the later one.
+    Another ancilla can use the qubit in between, which can lower the peak number of qubits in use, but the circuit
+    gains extra gates and usually extra layers of depth.</li>
+</ul>
+<p>
+  A circuit with <i>N</i> gaps has 2<sup><i>N</i></sup> possible <strong>schedules</strong>, written as a bit
+  string <i>d</i> with <i>d<sub>i</sub></i> = 1 for "free gap <i>i</i>". Without noise every schedule produces
+  the same output, so the trade-off is qubits against depth. With noise, fidelity (how close the output is to the
+  ideal) becomes a third axis: holding loses fidelity to idle decay, freeing loses it to the extra gates.
+  Figure 1 shows the two small circuits that we use to make this concrete.
+</p>
+
+<figure class="narrow">
+  <img src="../figures/circuits.png" alt="Gate diagrams of the toy circuit and benchmark 2, with ancilla lifetimes shaded, the decision gaps hatched, and live-ancilla counts for the hold-all and free-all schedules under each circuit.">
+  <figcaption><b>Figure 1.</b> The toy circuit has one gap (a_gap); benchmark 2 reuses <i>a</i> three times and has
+    two gaps. Freeing every gap lowers the peak from 2 live ancillas to 1. On benchmark 2, freeing only one gap
+    leaves the peak at 2, so the two decisions pay off only together. On the toy, freeing saves {{toy_qubits_saved}}
+    qubit and costs {{toy_extra_depth}} layers and {{toy_extra_2q}} two-qubit-equivalent gates.</figcaption>
+</figure>
+
+<h3>Why this is a hard optimization problem</h3>
+<ul>
+  <li><strong>Decisions interact.</strong> Lowering the peak often needs several gaps freed together, as on
+    benchmark 2, so changing one decision at a time can show no benefit at all.</li>
+  <li><strong>The search space is exponential.</strong> Checking all 2<sup><i>N</i></sup> schedules works for a
+    dozen gaps and stops being practical soon after.</li>
+  <li><strong>Fidelity is a property of the whole noisy circuit.</strong> It cannot be split into a cost per
+    decision, so a cheap per-gap rule cannot capture it.</li>
+</ul>
+
+<h3>Our approach in one paragraph</h3>
+<p>
+  We make the discrete choice differentiable. Each gap gets a probability <i>r<sub>i</sub></i> of being freed.
+  A noisy density-matrix simulation of the probabilistic mix of all schedules gives the exact expected fidelity
+  over every schedule in one pass, and it is differentiable in <i>r</i>. A smooth estimate of the peak
+  qubit count and a depth term complete a loss that gradient descent minimizes. The trained probabilities are then
+  turned back into one concrete schedule, which is measured exactly. Gradients see all decisions move at once,
+  which is what joint decisions need.
+</p>
+
+<h3>How we judge the method</h3>
+<p>
+  Wherever a circuit has at most 12 gaps we compute the true optimum by <strong>brute force</strong> (scoring all
+  2<sup><i>N</i></sup> schedules exactly), so every trained answer has a ground truth. On larger circuits we compare
+  against cheaper search baselines. Every number in this report is measured exactly on the final discrete circuit
+  after qubits are reassigned, never on the relaxed version.
+</p>
+
+<h3>Terms used throughout</h3>
+<dl class="terms">
+  <dt>Schedule <i>d</i></dt><dd>One hold-or-free choice per gap, as a bit string (1 = free). <i>N</i> is the number of gaps.</dd>
+  <dt>Peak</dt><dd>The largest number of ancillas holding a value at the same time. Fewer peak ancillas means fewer physical qubits.</dd>
+  <dt>Fidelity <i>F</i></dt><dd>Overlap of the noisy output with the ideal output, from 0 to 1 (1 is perfect).</dd>
+  <dt>Noise scale <i>s</i></dt><dd>Multiplies every error rate of our noise model; <i>s</i> = 0 is noiseless, <i>s</i> = 1 is our reference hardware.</dd>
+  <dt>λ<sub>a</sub>, λ<sub>d</sub></dt><dd>How much one ancilla of peak, and one layer of depth, are worth against fidelity. λ<sub>a</sub> is swept; λ<sub>d</sub> = {{lam_d}} unless stated.</dd>
+  <dt>Flip point</dt><dd>The value of λ<sub>a</sub> at which the optimal schedule changes, from brute force. Small λ<sub>a</sub> favours holding, large λ<sub>a</sub> favours freeing.</dd>
+  <dt>Decoding</dt><dd>Turning trained probabilities into one schedule: rounding, plus a few samples and single-gap changes, all scored exactly.</dd>
+  <dt>Exact evaluation</dt><dd>Simulating one schedule exactly. We count search cost in exact evaluations; brute force needs 2<sup><i>N</i></sup>.</dd>
+</dl>
+
+<h3>Questions we tested, and the answers</h3>
+<p>Each result section states a hypothesis before the test and a verdict after it. This table summarizes them, so
+  the results sections can be read in any order.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th class="l">question</th><th class="l">answer</th><th class="l">section</th></tr></thead>
+  <tbody>
+    <tr><td class="wrap">Which fidelity penalty makes the trade-off behave sensibly as hardware gets noisier?</td>
+      <td class="wrap">−log <i>F</i>. Under it the optimal schedule frees less as noise grows, on {{e4_mono_log}} benchmarks, against {{e4_mono_1f}} under 1 − <i>F</i>.</td><td><a href="#loss">2.2</a></td></tr>
+    <tr><td class="wrap">Does gradient descent on the relaxation find the true optimum?</td>
+      <td class="wrap">Yes: {{r1_matches}} settings on the two small circuits match brute force exactly.</td><td><a href="#r1">R1</a></td></tr>
+    <tr><td class="wrap">Does that hold from any starting point, with any hyperparameters, on circuits with up to 10 coupled gaps?</td>
+      <td class="wrap">Yes, with decoding: optimal in {{r2_ok_decode}} of runs wherever the circuit still works. Plain rounding fails on interchangeable gaps, and decoding fixes that for {{r2_decode_evals}} exact evaluations on average.</td><td><a href="#r2">R2</a></td></tr>
+    <tr><td class="wrap">Is it better than greedy or random search on circuits with 12-20 gaps?</td>
+      <td class="wrap">Yes against greedy: trained + decoding reaches the best known schedule in {{r3_decode}} settings, greedy in {{r3_greedy}}. Random restarts match it only when given the cost of training as well, and then tie in most settings.</td><td><a href="#r3">R3</a></td></tr>
+    <tr><td class="wrap">Does the kind of noise, or modelling noise at all, change which schedule is best?</td>
+      <td class="wrap">Gate error drives the decision far more than the idle-to-gate ratio we expected. Modelling noise mostly decides <em>whether</em> to free; it changes <em>which</em> gaps to free only on the overlap circuits, by at most {{r4b_max}} in fidelity.</td><td><a href="#r4">R4</a></td></tr>
+    <tr><td class="wrap">Does the method keep working as the depth weight changes, or with a hard qubit budget?</td>
+      <td class="wrap">Mostly. Most misses are the tied overlap decisions that decoding resolves (R2), and a qubit budget acts as a strong preference rather than a hard cap.</td><td><a href="#r5">R5</a></td></tr>
+    <tr><td class="wrap">Does simulating each gap locally make training cheaper than enumerating schedules?</td>
+      <td class="wrap">Yes, beyond about {{r6_win_n}} gaps on circuits whose gaps interact in small groups: at {{r6_win_n}} gaps training takes {{r6_win_v2}} s and brute force {{r6_win_bf}} s. Below that, enumerating schedules is faster.</td><td><a href="#r6">R6</a></td></tr>
+    <tr><td class="wrap">How does the result compare with Reqomp, a published uncomputation tool?</td>
+      <td class="wrap">Inconclusive. Reqomp wins the toy by reordering gates, which our method does not do, and elsewhere falls back to a strategy that ignores its qubit budget.</td><td><a href="#r7">R7</a></td></tr>
+  </tbody>
+</table></div>
+
+<h2 id="method">2. Method</h2>
+
+<h3>2.1 The objective</h3>
+<p>For a schedule <i>d</i> we measure its fidelity <i>F<sub>d</sub></i>, its peak ancilla count and its depth
+  <i>D<sub>d</sub></i> (number of layers), and score it by</p>
+<div class="math">
+  <math display="block">
+    <mrow>
+      <mi>J</mi><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mo>−</mo><mi>log</mi><msub><mi>F</mi><mi>d</mi></msub>
+      <mo>+</mo>
+      <msub><mi>λ</mi><mi>a</mi></msub><mo>⁢</mo><msub><mtext>peak</mtext><mi>d</mi></msub>
+      <mo>+</mo>
+      <msub><mi>λ</mi><mi>d</mi></msub><mo>⁢</mo><mo stretchy="false">(</mo><msub><mi>D</mi><mi>d</mi></msub><mo>−</mo><msub><mi>D</mi><mn>0</mn></msub><mo stretchy="false">)</mo>
+    </mrow>
+  </math>
+</div>
+<p>where <i>D</i><sub>0</sub> is the depth when every gap is held. Lower is better. Brute force minimizes
+  <i>J</i> directly over all schedules; our method minimizes a smooth version of it.</p>
+
+<h3 id="loss">2.2 Choosing the fidelity penalty: from 1 − F to −log F</h3>
+<p>
+  We started with 1 − <i>F</i>, the probability that the circuit's output is wrong. It is the natural first
+  choice, and the progress report used it. It showed a problem on every benchmark: as the hardware got noisier, the
+  optimal schedule started freeing ancillas <em>more</em> readily, which is backwards, since worse hardware should
+  make extra gates more expensive. On chain10, for example, the flip point moved {{e4_1f}} at <i>s</i> = 0.25, 0.5, 1,
+  although the circuit still works at <i>s</i> = 1 (hold-all fidelity {{e4_fhold}}).
+</p>
+<p>
+  The cause is that under 1 − <i>F</i> the fidelity cost of freeing is the difference
+  <i>F</i><sub>hold</sub> − <i>F</i><sub>free</sub>. Noise anywhere in the circuit multiplies both fidelities
+  down together, so the difference shrinks even though the reuse decision itself has not changed: on chain10 it falls
+  {{e4_diff}} from <i>s</i> = 0.5 to 1. Under −log <i>F</i> the cost is
+  log(<i>F</i><sub>hold</sub> / <i>F</i><sub>free</sub>), a ratio that noise elsewhere in the circuit leaves alone; on
+  chain10 it grows {{e4_ratio}}, and the flip point moves {{e4_log}}. Errors also compound multiplicatively, so −log <i>F</i> adds up roughly
+  the error of each operation, and the number of repetitions needed to see a correct output grows like 1/<i>F</i>.
+</p>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Under −log <i>F</i> the flip point rises steadily as noise grows;
+    under 1 − <i>F</i> it does not.</span></div>
+  <div><span class="k">Test</span><span class="v">Exact flip points from brute force at noise scales from 0 to 8 under both
+    penalties on six benchmarks, plus the full trained λ<sub>a</sub> sweep under each.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag yes">supported</span>while the circuit still works
+    (hold-all fidelity ≥ 0.1): the flip point rises steadily on {{e4_mono_log}} benchmarks under −log <i>F</i>
+    against {{e4_mono_1f}} under 1 − <i>F</i>. Below that fidelity the output is close to random and neither
+    penalty behaves monotonically.</span></div>
+</div>
+<figure class="wide">
+  <img src="../figures/log_fidelity.png" alt="Six panels, one per benchmark, of the first flip point against noise scale on a log axis, blue for 1 - F turning over near s = 0.5 to 1, orange for -log F rising until the shaded region where hold-all fidelity drops below 0.1.">
+  <figcaption><b>Figure 2.</b> First flip point against noise under 1 − <i>F</i> (blue) and −log <i>F</i> (orange).
+    Shaded: hold-all fidelity below 0.1. Training is equally reliable under both: {{e4_train_log}} trained runs reach
+    the optimum under −log <i>F</i> against {{e4_train_1f}} under 1 − <i>F</i>. <strong>Every other result in this
+    report uses −log <i>F</i>.</strong></figcaption>
+</figure>
+
+<h3>2.3 Relaxing the decisions</h3>
+<p>Each gap <i>i</i> gets a trainable logit <i>z<sub>i</sub></i> and a probability of being freed
+  <i>r<sub>i</sub></i> = σ(<i>z<sub>i</sub></i>). We minimize</p>
+<div class="math">
+  <math display="block">
+    <mrow>
+      <mi>L</mi><mo stretchy="false">(</mo><mi>z</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mo>−</mo><mi>log</mi><mi>F</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo>
+      <mo>+</mo>
+      <msub><mi>λ</mi><mi>a</mi></msub><mo>⁢</mo>
+      <msub><mi mathvariant="normal">SmoothMax</mi><mi>β</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo>
+      <mo>+</mo>
+      <msub><mi>λ</mi><mi>d</mi></msub>
+      <munder><mo>∑</mo><mi>i</mi></munder>
+      <msub><mi>r</mi><mi>i</mi></msub><msub><mi mathvariant="normal">Δ</mi><mi>i</mi></msub>
+    </mrow>
+  </math>
+  <math display="block">
+    <mrow>
+      <mi>F</mi><mo stretchy="false">(</mo><mi>r</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <mo>⟨</mo><mi>ψ</mi><mo stretchy="false">|</mo>
+      <munder><mo>∑</mo><mi>d</mi></munder><mi>w</mi><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo><msub><mi>ρ</mi><mi>d</mi></msub>
+      <mo stretchy="false">|</mo><mi>ψ</mi><mo>⟩</mo>
+      <mo>=</mo>
+      <munder><mo>∑</mo><mi>d</mi></munder><mi>w</mi><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo><msub><mi>F</mi><mi>d</mi></msub>
+      <mo>,</mo><mspace width="1em"/>
+      <mi>w</mi><mo stretchy="false">(</mo><mi>d</mi><mo stretchy="false">)</mo><mo>=</mo>
+      <munder><mo>∏</mo><mi>i</mi></munder>
+      <msubsup><mi>r</mi><mi>i</mi><msub><mi>d</mi><mi>i</mi></msub></msubsup>
+      <msup><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><msub><mi>r</mi><mi>i</mi></msub><mo stretchy="false">)</mo></mrow><mrow><mn>1</mn><mo>−</mo><msub><mi>d</mi><mi>i</mi></msub></mrow></msup>
+    </mrow>
+  </math>
+</div>
+<ul>
+  <li><strong>Fidelity.</strong> The soft circuit is the mix of every schedule's noisy density matrix
+    ρ<sub><i>d</i></sub>, weighted by the probability <i>w</i>(<i>d</i>) of drawing it. Because fidelity is linear in
+    the density matrix, <i>F</i>(<i>r</i>) is exactly the expected fidelity of a schedule drawn from <i>r</i>, and it
+    is differentiable in <i>r</i>. At any 0/1 setting of <i>r</i>, the loss equals the true objective <i>J</i> of
+    that schedule (up to the smoothing below), so the relaxation agrees with the real problem wherever a decision has
+    been made.</li>
+  <li><strong>Peak.</strong> <i>x<sub>t</sub></i>(<i>r</i>) is the expected number of live ancillas at step
+    <i>t</i>; a freed ancilla counts 1 − <i>r<sub>i</sub></i> inside its gap. SmoothMax<sub>β</sub>(<i>x</i>) =
+    (1/β) log Σ<sub><i>t</i></sub> e<sup>β<i>x<sub>t</sub></i></sup> is a differentiable maximum. β rises from 2 to
+    20 during training, so early steps see a smoother landscape and late steps see nearly the true peak.</li>
+  <li><strong>Depth.</strong> Δ<sub><i>i</i></sub> is the exact extra depth from freeing gap <i>i</i> alone,
+    measured on the circuit after qubit reassignment.</li>
+</ul>
+
+<h3>2.4 Computing the soft fidelity and its gradient</h3>
+<p>We built two interchangeable engines that compute <i>F</i>(<i>r</i>) and its gradient:</p>
+<ul>
+  <li><strong>Exact table (v1).</strong> Simulate every schedule once, store the 2<sup><i>N</i></sup>
+    fidelities, and form the weighted sum at each step. Each step is then almost free, but the table limits it to
+    <i>N</i> ≤ 12.</li>
+  <li><strong>Gap-local mixture (v2).</strong> Simulate the mixed circuit directly, branching into hold and free
+    only inside each gap (gaps that interact are merged into one region), with a hand-written adjoint pass for the
+    gradient. Its cost grows with the largest group of interacting gaps rather than with 2<sup><i>N</i></sup>, so it
+    also runs on the circuits with 16 to 20 gaps.</li>
+</ul>
+<p>Training picks the cheaper engine automatically. The two agree to 10<sup>−10</sup> on every benchmark, and both
+  gradients match finite differences.</p>
+
+<h3>2.5 Training, then decoding into a schedule</h3>
+<ol class="steps">
+  <li>Run Adam on <i>z</i> for {{steps}} steps (learning rate 0.1) from <i>r</i> = 0.5 for every gap.</li>
+  <li>Round each <i>r<sub>i</sub></i> to 0 or 1. Also draw 16 schedules from the trained probabilities.</li>
+  <li>From the rounded schedule and from the best draw, repeatedly change the single gap that lowers <i>J</i>
+    most, until no single change helps. Keep the better end point.</li>
+  <li>Reassign ancillas to shared physical qubits (greedy interval colouring) and measure the final circuit
+    exactly.</li>
+</ol>
+<p>Steps 2-3, which we call decoding, typically score a dozen or two schedules exactly, against 2<sup><i>N</i></sup>
+  for brute force. Section R2 shows why rounding alone is not enough.</p>
+
+<h3>2.6 How we know the pieces are right</h3>
+<p>The density-matrix simulator (JAX, complex128) agrees with PennyLane's mixed-state simulator and with an
+  independent NumPy simulator. Gradients are checked against finite differences, the two engines against each other,
+  and hand-computed metric tables for both small circuits against the code. The repository's {{tests}} tests cover
+  these checks and run every experiment script end to end on a reduced setting.</p>
+
+<h2 id="setup">3. Benchmarks and noise model</h2>
+<p>Gaps are found automatically from a circuit's gate list by a value-tracking analysis: it marks where an
+  ancilla's value is unused for a stretch and could be uncomputed and recomputed without changing the output. The
+  benchmarks fit in at most 12 qubits, the limit of exact density-matrix simulation on our machines.</p>
+<div class="table-wrap"><table>
+  <thead><tr><th class="l">family</th><th class="l">instances (gaps <i>N</i>)</th><th class="l">what it stresses</th></tr></thead>
+  <tbody>
+    <tr><td>toy, benchmark 2</td><td>1, 2</td><td class="wrap">Hand-written; small enough to read off by hand (Figure 1).</td></tr>
+    <tr><td>chain</td><td>chain6, chain10; chain12, chain16, chain20</td><td class="wrap">One long-lived ancilla used <i>N</i> + 1 times. Some gaps host a scratch ancilla, and the peak drops only if every one of those gaps is freed: joint decisions.</td></tr>
+    <tr><td>overlap</td><td>overlap8, overlap9; overlap12, overlap13, overlap15, overlap19</td><td class="wrap">Two long-lived ancillas whose gaps overlap. Freeing either lowers the peak equally: interchangeable decisions.</td></tr>
+  </tbody>
+</table></div>
+<p class="table-caption">Instances with <i>N</i> ≤ 12 are solved by brute force in every experiment; the larger
+  ones are used where brute force is the thing being tested against.</p>
+<p><strong>Noise.</strong> Depolarizing noise after every gate, and amplitude and phase damping on every qubit in
+  every layer, including idle ones. At noise scale <i>s</i> = 1: {{noise}}. Scale <i>s</i> multiplies the error
+  rates and divides T<sub>1</sub> and T<sub>2</sub>. We report <i>s</i> ∈ {0, 0.5, 1, 2}.</p>
+
+<h2 id="r1">Result 1: gradient descent finds the optimum on small circuits</h2>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">The trained-and-decoded schedule equals the brute-force optimum at every
+    λ<sub>a</sub> and noise level.</span></div>
+  <div><span class="k">Test</span><span class="v">Toy and benchmark 2, 21 values of λ<sub>a</sub> from 0.01 to {{lam_top}}
+    (log-spaced) × 4 noise scales each.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag yes">supported</span>{{r1_matches}} settings match
+    brute force; plain rounding alone matches {{r1_rounding}}.</span></div>
+</div>
+<p>Benchmark 2 is the first circuit where the decisions are coupled. Table 1 shows why: freeing one gap
+  pays for extra gates and depth without lowering the peak, so the only schedule worth switching to is 11.</p>
+{{bench2_table}}
+<p class="table-caption"><b>Table 1.</b> Benchmark 2 schedules (<i>d</i> lists gap 1 then gap 2), measured exactly.
+  Fidelity at each noise scale.</p>
+
+<figure class="wide">
+  <img src="../figures/bench2_logF_lambda_sweep.png" alt="Two panels, one per gap, of the trained probability of freeing against lambda_a on a log axis, one line per noise scale, each jumping from 0 to 1 at its dashed brute-force flip point, with the flip points moving right as noise grows.">
+  <figcaption><b>Figure 3.</b> Benchmark 2: trained probability of freeing against λ<sub>a</sub>. Both gaps flip
+    together, exactly at the brute-force flip points (dashed): {{bench2_flips}} at <i>s</i> = 0, 0.5, 1, 2. The flip
+    point rises with noise, as Section 2.2 intended.</figcaption>
+</figure>
+
+<p>The flip points can be predicted by hand, which checks the whole pipeline. The objective switches from
+  holding to freeing when the fidelity and depth freeing costs equal what the saved ancillas are worth:</p>
+<div class="math">
+  <math display="block">
+    <mrow>
+      <msubsup><mi>λ</mi><mi>a</mi><mo>*</mo></msubsup><mo>=</mo>
+      <mfrac>
+        <mrow><mi>log</mi><mo stretchy="false">(</mo><msub><mi>F</mi><mtext>hold</mtext></msub><mo>/</mo><msub><mi>F</mi><mtext>free</mtext></msub><mo stretchy="false">)</mo>
+          <mo>+</mo><msub><mi>λ</mi><mi>d</mi></msub><mo>⁢</mo><mo stretchy="false">(</mo><msub><mi>D</mi><mtext>free</mtext></msub><mo>−</mo><msub><mi>D</mi><mtext>hold</mtext></msub><mo stretchy="false">)</mo></mrow>
+        <mrow><msub><mtext>peak</mtext><mtext>hold</mtext></msub><mo>−</mo><msub><mtext>peak</mtext><mtext>free</mtext></msub></mrow>
+      </mfrac>
+    </mrow>
+  </math>
+</div>
+{{flip_check}}
+<p class="table-caption"><b>Table 2.</b> Predicted flip points against brute force. On benchmark 2 the comparison is
+  hold-all (00) against free-all (11).</p>
+
+<p>Figure 4 shows what the gradient sees on benchmark 2. The single-gap corners (01 and 10) are the worst places
+  in every panel, so a method that changes one gap at a time from 00 sees only uphill moves. The relaxation instead
+  moves both probabilities together along a diagonal valley.</p>
+<figure class="wide">
+  <img src="../figures/bench2_landscape_logF.png" alt="Three contour plots of the soft loss over the two probabilities of freeing, below and above the flip point at noise scale 1, each with the training path from the centre.">
+  <figcaption><b>Figure 4.</b> Soft loss over (<i>r</i><sub>1</sub>, <i>r</i><sub>2</sub>) at <i>s</i> = 1, with
+    training paths from (0.5, 0.5). Below the flip point ({{landscape_flip}}) training goes straight to 00. Above it,
+    training first drifts toward holding while β is small, then turns and climbs the valley to 11. A run need not reach
+    a corner: every run rounds to the brute-force optimum.</figcaption>
+</figure>
+<figure class="wide">
+  <img src="../figures/bench2_logF_training.png" alt="Four panels of the probability of freeing each gap over 300 training steps, noiseless and at noise scale 1, for three values of lambda_a.">
+  <figcaption><b>Figure 5.</b> Benchmark 2: probability of freeing each gap over training. Decisions settle within
+    about 50 steps. Noise moves the decision: at λ<sub>a</sub> = 0.1 the noiseless circuit frees both gaps, while at
+    <i>s</i> = 1 the same weight is no longer worth the extra noisy gates and training holds.</figcaption>
+</figure>
+
+<h2 id="r2">Result 2: robustness to the starting point and hyperparameters, and why decoding is needed</h2>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Training keeps finding the optimum on generated circuits with up to 10
+    coupled or interchangeable gaps, from any starting point and over a range of hyperparameters.</span></div>
+  <div><span class="k">Test</span><span class="v">Six brute-forceable benchmarks. Per benchmark, {{r2_runs}} runs: 21
+    λ<sub>a</sub> × 4 noise scales × 9 starts (zero, 5 random, all +2, all −2, alternating). Plus a 3 × 3 × 3 grid of
+    β schedule, learning rate and step count.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag yes">supported, with decoding</span>Where the circuit still works (hold-all <i>F</i> ≥ 0.1), {{r2_ok_decode}} of runs end at the optimum after decoding, against {{r2_ok_round}} with rounding alone. Misses far from any flip point fall from {{r2_out_round}} to {{r2_out_decode}}, and the remaining ones are all at a noise level where the output is close to random.</span></div>
+</div>
+{{robust_table}}
+<p class="table-caption"><b>Table 3.</b> Share of runs whose final schedule is optimal (ties with the brute-force
+  optimum count), over all starts. "Misses outside the band" are non-optimal runs more than 15% away from every
+  flip point, where the decision should be clear.</p>
+<figure class="wide">
+  <img src="../figures/robustness_logF.png" alt="Bar charts of the optimal fraction per benchmark and starting point for rounding and decoding, and heatmaps of the optimal fraction over beta schedule, learning rate and step count.">
+  <figcaption><b>Figure 6.</b> Left: share of runs at the optimum per benchmark and noise scale, over all starts;
+    open markers round, filled markers decode. Right: rounding over the hyperparameter grid; {{r2_hyper}}.</figcaption>
+</figure>
+<p><strong>Why rounding alone fails.</strong> On the overlap circuits, freeing either of two ancillas lowers the
+  peak equally, so the relaxation only pins down that one of them should be freed (<i>r<sub>A</sub></i> +
+  <i>r<sub>B</sub></i> ≈ 1). Without noise every schedule has fidelity 1, which leaves nothing to break the tie, and
+  from a symmetric start both probabilities settle near 0.5 and can round to "hold both". Noiseless overlap8 is
+  optimal in {{r2_o8_noiseless}} of runs with rounding and {{r2_o8_noiseless_decode}} with decoding.</p>
+<p><strong>Decoding is cheap.</strong> It scores the rounded schedule, 16 draws from the trained probabilities and
+  their single-gap neighbours: {{r2_decode_evals}} exact evaluations on average, against 2<sup><i>N</i></sup> = 64 to
+  1024 for brute force. The trained probabilities do most of the work; decoding only settles the decisions that
+  training left undecided.</p>
+<p><strong>What is left.</strong> On overlap9, decoding still misses by at most {{r2_o9_excess}} in <i>J</i>: it picks
+  the other member of a nearly tied pair with the same peak. The larger misses are all on {{r2_floor}}, where the output is close to random. There, training under
+  −log <i>F</i> frees gaps that the exact objective would hold; over all settings below a hold-all fidelity of 0.1,
+  decoding reaches the optimum in {{r2_floor_decode}} of runs. The noise grid of Result 4 shows the same
+  pattern, and we have not isolated its cause.</p>
+<p><strong>Hyperparameters barely matter.</strong> Across 3 β schedules × 3 learning rates × 3 step counts, rounding
+  stays within a few percent, so the results above do not depend on tuning.</p>
+
+<h2 id="r3">Result 3: beyond brute force, against greedy and random search</h2>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Once brute force is impractical, gradient training plus decoding
+    reaches better schedules than greedy search, and is competitive with random-restart local search.</span></div>
+  <div><span class="k">Test</span><span class="v">Seven circuits with 12-20 gaps; 4 noise scales × λ<sub>a</sub> ∈
+    {{r3_lams}}; 100 Adam steps, then decoding. Baselines: <em>greedy</em> (from hold-all, apply the best
+    single-gap change until none helps) and <em>restarts</em> (random starting schedules, each followed by the same
+    local search) given either decoding's evaluation budget or the whole pipeline's cost including training. The
+    reference is exhaustive search for <i>N</i> ≤ 13, otherwise the best schedule any method found.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag yes">supported</span>Trained + decoding reaches the reference in {{r3_decode}} settings (rounding alone {{r3_rounding}}), greedy in {{r3_greedy}}, restarts with decoding's budget in {{r3_restarts_decode}} and restarts with the whole pipeline's budget in {{r3_restarts_pipeline}}. Against greedy, decoding is better in {{r3_vs_greedy_better}}.</span></div>
+</div>
+{{beyond_table}}
+<p class="table-caption"><b>Table 4.</b> Share of the 16 settings per circuit where each method reaches the
+  reference cost <i>J</i>. Costs are in exact evaluations; training is converted to evaluation equivalents
+  (training time divided by the time of one exact evaluation).</p>
+<figure class="wide">
+  <img src="../figures/beyond_brute_force_logF.png" alt="Top: grouped bars of the share of settings at the reference cost for each method on seven circuits. Bottom: cost in exact evaluations per method on a log axis, with 2 to the N marked.">
+  <figcaption><b>Figure 7.</b> Top: share of settings at the reference <i>J</i>. Bottom: cost in exact evaluations
+    (hatched: training converted to evaluation equivalents; dotted: 2<sup><i>N</i></sup>, the cost of brute
+    force).</figcaption>
+</figure>
+<p><strong>Greedy fails where the decisions are joint.</strong> All {{r3_greedy_high}} of greedy's misses end at
+  a higher peak than the reference: lowering the peak needed several gaps freed at once, and no single change
+  helped. This is the failure the introduction predicted, and the reason we optimize all decisions together. Greedy
+  is cheap ({{r3_greedy_cost}} evaluations) but can be off by up to {{r3_greedy_max}} in <i>J</i>.</p>
+<p><strong>The trained probabilities carry most of the information.</strong> Given the same number of exact
+  evaluations as decoding, random restarts reach the reference in only {{r3_restarts_decode}} settings, so decoding's
+  success comes from where training points it, not from its local search. Restarts given the pipeline's whole cost
+  ({{r3_pipe_cost}} evaluation equivalents) catch up and mostly tie: decoding is {{r3_vs_restarts_pipeline}}.</p>
+<p><strong>Remaining misses and cost.</strong> The {{r3_decode_miss}} settings decoding misses all have output
+  fidelity of at most {{r3_miss_f}}, the near-random region of Result 2. Training cost depends on the largest group
+  of interacting gaps (Result 6). {{r3_slow_name}} has two groups of 5, and with noise v2 needs {{r3_slow_min}}
+  minutes per run, longer than scoring all {{r3_slow_brute}} schedules. The other circuits have groups of at most 3,
+  and training takes seconds to two minutes, a small fraction of the 2<sup><i>N</i></sup> evaluations brute force
+  would need.</p>
+
+<h2 id="r4">Result 4: what noise changes</h2>
+<p>Modelling noise is the part of our objective that gate-counting tools leave out, so we tested what it actually
+  changes, in two ways.</p>
+
+<h3>Which kind of noise drives the decision?</h3>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Holding is hurt by idle decay and freeing by gate error, so the ratio of
+    idle decay to gate error decides hold or free. The noise scale <i>s</i> moves both together and never varies
+    that ratio.</span></div>
+  <div><span class="k">Test</span><span class="v">A 13 × 13 grid scaling gate error and idle decay separately (each 0.125-8×),
+    with exact flip points and optimal schedules on all six brute-forceable benchmarks.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag no">not supported</span>The ratio is the best single predictor of the flip point on {{r4a_best_ratio}} benchmarks (it explains {{r4a_ratio}}% of the variation). Gate error alone explains {{r4a_gate_r2}}% and is the best predictor on {{r4a_best_gate}}; overall noise strength is best on the other {{r4a_best_strength}}. Statistics use the cells where the circuit still works (hold-all <i>F</i> ≥ 0.1).</span></div>
+</div>
+<figure class="wide">
+  <img src="../figures/noise_axes_logF_flips.png" alt="Heatmaps of the first flip point over gate-error scale and idle-decay scale for each benchmark.">
+  <figcaption><b>Figure 8.</b> First flip point over gate-error scale (vertical) and idle-decay scale (horizontal).
+    Dashed: hold-all fidelity 0.1. Inside that line (lower left) the flip point never falls as gate error grows ({{r4a_gate_up}} of neighbouring cells) and rises with idle decay in {{r4a_idle_up}} of them. Beyond it the output is close to random and the flip point collapses.</figcaption>
+</figure>
+<p>The premise was wrong in an instructive way. Freeing adds layers, and every qubit decays in every layer, so
+  freeing does not escape idle decay; it adds more of it. Both kinds of noise make freeing more expensive. Within
+  the working region the lowest-peak schedule that brute force picks is the same in every cell on {{r4a_same}}
+  benchmarks, so the kind of noise sets <em>when</em> to free but not <em>which</em> gaps. In our setting, holding
+  or freeing is mostly a depth trade-off, and noise sets how much each extra layer costs.</p>
+
+<h3>Does modelling noise choose different schedules?</h3>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Among schedules with the same peak, the one with the highest noisy
+    fidelity differs from the one a noise-free objective (fewest layers or fewest two-qubit gates) picks, by a
+    measurable margin.</span></div>
+  <div><span class="k">Test</span><span class="v">For every peak level, noise scale and cell of the grid above, compare the
+    highest-fidelity schedule with the noise-free objective's choices. A difference counts if it gains at least 0.005
+    in fidelity while the noise-free choice still has <i>F</i> ≥ 0.1.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag part">weakly supported</span>{{r4b_total}} comparisons gain at least 0.005 ({{r4b_where}}); none do on {{r4b_none}}. In all but {{r4b_outside}} of them the noise-aware choice is one the noise-free objective rates as tied, so noise acts as a tie-breaker. The largest gain is {{r4b_max}}.</span></div>
+</div>
+<figure class="wide">
+  <img src="../figures/noise_aware.png" alt="Heatmaps per benchmark of the fidelity gained by the highest-fidelity schedule over the fewest-layer schedules, over gate-error and idle-decay scale.">
+  <figcaption><b>Figure 9.</b> Fidelity gained by the noise-aware choice over the fewest-layer choices, at the lowest
+    peak that offers a choice. Gains appear only on the overlap circuits, and only where idle decay dominates.</figcaption>
+</figure>
+<p>Together with Section 2.2, this locates the value of modelling noise: mainly in setting the price of freeing
+  correctly, which decides <em>whether</em> to free, rather than in choosing <em>which</em> gaps to free.</p>
+
+<h2 id="r5">Result 5: depth weight and qubit budgets</h2>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Training keeps finding the optimum as the depth weight changes, and when
+    the qubit penalty is replaced by a budget.</span></div>
+  <div><span class="k">Test</span><span class="v">λ<sub>d</sub> ∈ {0, 0.005, 0.01, 0.02, 0.05} over the full λ<sub>a</sub>
+    sweep on six benchmarks. Budget mode replaces λ<sub>a</sub>·peak with a soft penalty on the peak exceeding a budget
+    <i>B</i>, for <i>B</i> from 0.5 to 3.5, compared with brute force under the same objective.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag part">mostly supported</span>Rounding alone is optimal on at least 95% of the λ<sub>a</sub> sweep in {{r5_lamd_ok}} combinations of benchmark, noise scale and λ<sub>d</sub>. Budget mode is optimal in {{r5_budget}} runs.</span></div>
+</div>
+<figure class="wide">
+  <img src="../figures/sensitivity_logF_budget.png" alt="Peak ancillas chosen against the budget for each benchmark, trained markers against dashed brute-force lines.">
+  <figcaption><b>Figure 10.</b> Budget mode: peak chosen against budget <i>B</i>. Markers: trained; dashed: brute
+    force. Points above the dotted line are budgets the optimum chooses to exceed.</figcaption>
+</figure>
+<p>The depth weight shifts every flip point in proportion to the extra depth of freeing; this follows from the
+  objective and is a sanity check. Rounding falls short of 95% only on {{r5_lamd_low}}: tied decisions on the overlap
+  circuits that decoding resolves (R2), and chain10 at <i>s</i> = 2, where the hold-all fidelity is below 0.1.</p>
+<p>Of the {{r5_miss}} budget-mode misses, {{r5_miss_tie}} are the same noiseless overlap ties (this experiment rounds
+  without decoding). In {{r5_miss_strict}} others, training keeps the peak under a budget of 1.5 that the exact
+  objective prefers to exceed by one ancilla to keep fidelity. The budget penalty is a smooth function of the peak,
+  so it works as a strong preference rather than a hard cap; a hard limit would need a constraint rather than a
+  penalty.</p>
+
+<h2 id="r6">Result 6: the cost of the differentiable simulation</h2>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Simulating each gap locally (v2) makes a training step cost grow with the
+    largest group of interacting gaps rather than with 2<sup><i>N</i></sup>, so it overtakes the exact table (v1) and
+    brute force as <i>N</i> grows.</span></div>
+  <div><span class="k">Test</span><span class="v">One 300-step training run at <i>s</i> = 1 with each engine, and brute force,
+    on chains with 2-20 gaps and overlap circuits with 3-8 gaps. The exact table stops at 12 gaps; brute force runs
+    up to 20.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag yes">supported on chains</span>v2 overtakes
+    brute force between {{r6_lose_n}} and {{r6_win_n}} gaps: at {{r6_win_n}} gaps one training run takes
+    {{r6_win_v2}} s against {{r6_win_bf}} s for brute force. Below that, enumerating schedules is faster.</span></div>
+</div>
+<figure class="wide">
+  <img src="../figures/scaling.png" alt="Wall time per training run on a log axis against the number of gaps, for the gap-local engine, the exact table and brute force, on the chain and overlap families.">
+  <figcaption><b>Figure 11.</b> Wall time of one training run and of brute force, including compilation. Labels
+    g<i>K</i> give the size of the largest group of interacting gaps.</figcaption>
+</figure>
+<p>On chains, whose groups hold 2-3 gaps, one v2 training run grows roughly linearly, from {{r6_chain2}} s at
+  <i>N</i> = 2 to {{r6_chain20}} s at <i>N</i> = 20. Brute force doubles with every gap. On all {{r6_match}}
+  circuits, the rounded v2 schedule equals the brute-force optimum.</p>
+<p><strong>Where brute force wins.</strong> Brute force scores all 2<sup><i>N</i></sup> schedules by meeting in
+  the middle of the circuit: it simulates each half once per setting of that half's gaps and combines the halves.
+  That costs about 2<sup><i>N</i>/2</sup> simulations, so up to {{r6_lose_n}} gaps it is faster than training
+  ({{r6_lose_bf}} s against {{r6_lose_v2}} s at {{r6_lose_n}} gaps), and the exact table (v1) built on it trains in
+  {{r6_v1}} s.</p>
+<p><strong>Where training wins.</strong> From {{r6_lose_n}} to {{r6_win_n}} gaps brute force grows
+  {{r6_bf_growth}}× and training {{r6_v2_growth}}×. At 20 gaps most of brute force's time goes to the peak and depth
+  of each of the million schedules, a cost that doubles with every gap however the fidelities are computed. A faster
+  implementation of that step would move the crossover later, but not remove it. The crossover also needs the halves
+  to be small enough to store: overlap15's are not, so brute force would simulate every schedule on its own, about
+  {{r6_o15_bf_min}} minutes against about {{r6_o15_train}} s for one training run (estimated from Result 3's
+  timings).</p>
+<p><strong>Where it does not hold.</strong> v2's cost follows the largest group of interacting gaps, not
+  <i>N</i>: a single group of 5 costs {{r6_overlap_v2}} s at <i>N</i> = {{r6_overlap_n}}, where brute force takes
+  under a second. Training is the faster route when a circuit has many gaps in small groups.</p>
+
+<h2 id="r7">Result 7: comparison with Reqomp</h2>
+<div class="claim">
+  <div><span class="k">Hypothesis</span><span class="v">Reqomp (Paradis et al., 2024), a published tool that minimizes gate
+    count under a qubit budget, produces different circuits from our noise-aware objective at the same number of
+    qubits.</span></div>
+  <div><span class="k">Test</span><span class="v">Reqomp at every qubit budget on the six brute-forceable benchmarks, its
+    output converted to our gate set and scored with our noise model.</span></div>
+  <div><span class="k">Verdict</span><span class="v"><span class="tag no">inconclusive</span>Reqomp beats our fewest-qubit schedule on the toy by reordering gates. On the other five circuits it reports that the dependencies are too complex, falls back to uncomputing as late as possible, and returns the same circuit at every budget.</span></div>
+</div>
+{{reqomp_table}}
+<p class="table-caption"><b>Table 5.</b> At noise scale <i>s</i> = 1. "Fewest qubits" is the best schedule at the
+  lowest peak. Reqomp rows show its best-fidelity output; "budget ignored" marks circuits where every budget gave the
+  same output.</p>
+<p>On the toy, Reqomp reaches 7 qubits with fewer layers than our 7-qubit schedule by moving commuting gates,
+  a move our method does not make. Elsewhere its fallback output uses at least as many qubits as our hold-all
+  schedule and has lower fidelity. Either way, the comparison says little about noise-awareness itself, which
+  Result 4 tests directly.</p>
+
+<h2 id="limits">Limitations</h2>
+<ul>
+  <li><strong>Synthetic benchmarks.</strong> The chain and overlap families were built for this study, and their
+    gaps come from our own simplified analysis rather than a production compiler. The overlap family's exact ties
+    come partly from its symmetric construction.</li>
+  <li><strong>Small circuits.</strong> Exact density-matrix simulation limits every circuit to 12 qubits. Above
+    13 gaps there is no proven optimum, only the best schedule any method found.</li>
+  <li><strong>Fixed gate order.</strong> The method decides only hold or free. It never reorders commuting gates,
+    which is where Reqomp's advantage on the toy circuit comes from.</li>
+  <li><strong>One noise model.</strong> All results use illustrative noise parameters rather than numbers from a
+    specific device, scaled and split by source to test sensitivity.</li>
+  <li><strong>Near-floor behaviour.</strong> Below a hold-all fidelity of about 0.1, the output is close to random.
+    There, even −log <i>F</i> stops behaving monotonically, and training under it becomes less reliable: on the noise
+    grid of Result 4 it reaches the optimum in {{r4a_train_ok}} runs where the circuit works but {{r4a_train_floor}}
+    below that line, where 1 − <i>F</i> reaches {{r4a_train_floor_1f}}. Our conclusions apply while the circuit still
+    works.</li>
+</ul>
+
+<h2 id="conclusion">Conclusion</h2>
+<p>Relaxing each hold-or-free decision into a probability and simulating the whole mixture of schedules at once
+  turns ancilla reuse into a problem gradient descent can solve. On circuits small enough to check, the trained
+  schedule matches brute force at every setting we tried ({{r1_matches}}), and the trade-off it learns has the
+  flip points the objective predicts. Beyond brute force, trained + decoding reaches the best known schedule in
+  {{r3_decode}} settings against {{r3_greedy}} for greedy, because it moves all decisions together where greedy
+  needs a single change to pay off.</p>
+<p>Three findings shaped the method. Scoring fidelity as −log <i>F</i> rather than 1 − <i>F</i> makes the
+  trade-off respond sensibly to worse hardware. A cheap decoding step resolves the tied decisions that rounding
+  cannot. And noise mainly decides <em>whether</em> reuse is worth its extra depth, with gate error, not the
+  idle-to-gate ratio, as the main driver. The open questions are circuits larger than our 12-qubit simulator,
+  reordering gates as Reqomp does, and training reliably once a circuit's output is close to random.</p>
+
+<footer>
+  Every table, count and flip point on this page is filled in from saved experiment results by
+  <code>website/build_report.py</code>. Experiments: <code>experiments/integration.py</code>,
+  <code>landscape.py</code>, <code>robustness.py</code>, <code>beyond_brute_force.py</code>,
+  <code>noise_axes.py</code> and <code>sensitivity.py</code> with <code>--fidelity-loss=-logF</code>, and
+  <code>log_fidelity.py</code>, <code>noise_aware.py</code>, <code>scaling.py</code> and the Reqomp adapter.
+  Simulation: JAX density matrices, complex128; λ<sub>d</sub> = {{lam_d}}; {{steps}} Adam steps unless stated.
+</footer>
+
+</main>
+</body>
+</html>
