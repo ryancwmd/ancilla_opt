@@ -6,10 +6,11 @@ plain 0.5 rounding is kept as a reported comparison.
 
     uv run python experiments/integration.py [--problem toy|bench2] [--backend auto|a|reference]
                                              [--steps 300] [--no-train] [--quick] [--lam-d 0.01]
+                                             [--fidelity-loss 1-F|-logF] [--out <p>]
 
 Uses A's train.train / train.sweep_lambda / sim.run_discrete / noise.NoiseParams,
 B's evaluate.py and baselines.py, and C's reqomp_adapter/results/<problem>.json if
-it exists. Produces, with <p> the problem name:
+it exists. Produces, with <p> the output name (default: the problem name):
 
   figures/<p>_training.png      r over training steps, lam_a in {0.01, 0.1, 1}, s in {0, 1}, one row per decision
   figures/<p>_lambda_sweep.png  final r vs lam_a, one panel per decision, one line per noise scale, brute-force flips marked
@@ -27,7 +28,8 @@ import time
 
 import numpy as np
 
-from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, ROOT, SERIES, circuits,
+from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, ROOT, SERIES, add_fidelity_loss, circuits,
+                    sweep_lams,
                     display_name, get_backend, git_rev, md_table, noise_caption, noise_dict, style_axes,
                     write_json)
 
@@ -37,7 +39,6 @@ import search as S
 
 TRAIN_LAMS = (0.01, 0.1, 1.0)
 TRAIN_SCALES = (0.0, 1.0)
-SWEEP_LAMS = tuple(float(x) for x in np.logspace(np.log10(0.01), np.log10(0.3), 21))
 BAND_REL = 0.15          # mismatches within +-15% of a brute-force flip count as "near threshold"
 
 
@@ -121,36 +122,36 @@ def r_history(hist) -> np.ndarray:
     return np.asarray([np.asarray(h["r"], dtype=float).reshape(-1) for h in hist])
 
 
-def train_one(train_mod, p, noise, lam_a, lam_d, steps, seed=0):
-    res = train_mod.train(p, noise, lam_a, lam_d=lam_d, steps=steps, seed=seed, out=False)
+def train_one(train_mod, p, noise, lam_a, lam_d, steps, fl, seed=0):
+    res = train_mod.train(p, noise, lam_a, lam_d=lam_d, steps=steps, seed=seed, out=False, fidelity_loss=fl)
     return {"r_final": np.asarray(res.r, dtype=float).reshape(-1).tolist(),
             "r_history": r_history(res.history).tolist(), "engine": res.config.get("method")}
 
 
-def sweep(train_mod, p, scales, lams, lam_d, steps) -> tuple[dict, dict]:
+def sweep(train_mod, p, scales, lams, lam_d, steps, fl) -> tuple[dict, dict]:
     """Final r per noise scale, each of shape (len(lams), N), and the engine
     train.sweep_lambda chose per scale ("v1" or "v2"), from A's train.sweep_lambda:
     one jitted trainer vmapped over lam_a. A builds the noise as NoiseParams().scaled(s)
     (s = 0 -> NoiseParams.none()), the same noise get_backend("a") gives. Results are
     kept in results/<problem>.json, so sweep_lambda's own JSON is not written."""
     res = train_mod.sweep_lambda(p, scales=tuple(scales), lam_as=np.asarray(lams), lam_d=lam_d,
-                                 steps=steps, out=False)
+                                 steps=steps, out=False, fidelity_loss=fl)
     runs = {str(float(s)): res["runs"][str(float(s))] for s in scales}
     return ({k: np.asarray(v["r"], dtype=float).reshape(len(lams), -1) for k, v in runs.items()},
             {k: v.get("method") for k, v in runs.items()})
 
 
-def decode_sweep(p, noise, simulator, table, lams, r_final, lam_d) -> list:
+def decode_sweep(p, noise, simulator, table, lams, r_final, lam_d, fl) -> list:
     """search.decode for every lam_a, scored against the brute-force table's own fidelities."""
     store = S.FidelityStore(p, noise, simulator, table=table)
-    return [S.decode(p, r, noise, lam, lam_d, store=store) for lam, r in zip(lams, r_final)]
+    return [S.decode(p, r, noise, lam, lam_d, store=store, fidelity_loss=fl) for lam, r in zip(lams, r_final)]
 
 
-def mismatch_report(lams, schedules, r_final, table, flips, lam_d) -> list[dict]:
+def mismatch_report(lams, schedules, r_final, table, flips, lam_d, fl) -> list[dict]:
     out = []
     for lam, d, r in zip(lams, schedules, r_final):
         d = tuple(d)
-        bf = B.argmin_table(table, lam, lam_d)["d"]
+        bf = B.argmin_table(table, lam, lam_d, fl)["d"]
         if d != bf:
             near = any(abs(lam - f["lam_a"]) <= BAND_REL * f["lam_a"] for f in flips)
             out.append({"lam_a": lam, "trained": d, "brute_force": bf, "r": list(map(float, r)),
@@ -231,7 +232,7 @@ def plot_sweep(sweeps, flips_by_scale, cfg, path):
         ax = axes[0, i]
         for k, s in enumerate(NOISE_SCALES):
             r = np.asarray(sweeps[str(s)]["r_final"])[:, i]
-            ax.plot(SWEEP_LAMS, r, color=SERIES[k], linewidth=2, marker=MARKERS[k], markersize=6,
+            ax.plot(cfg["sweep_lams"], r, color=SERIES[k], linewidth=2, marker=MARKERS[k], markersize=6,
                     markeredgecolor="white", markeredgewidth=1, label="noiseless" if s == 0 else "s = %g" % s)
             for f in flips_by_scale[str(s)]:
                 ax.axvline(f["lam_a"], color=SERIES[k], linewidth=1.2, linestyle="--")
@@ -267,6 +268,8 @@ def main():
     ap.add_argument("--lam-d", type=float, default=0.01)
     ap.add_argument("--no-train", action="store_true")
     ap.add_argument("--quick", action="store_true", help="fewer steps, for smoke tests")
+    ap.add_argument("--out", default=None, help="output name (default: the problem name)")
+    add_fidelity_loss(ap)
     args = ap.parse_args()
     steps = 40 if args.quick else args.steps
     t_start = time.time()
@@ -275,10 +278,12 @@ def main():
     if not args.no_train and not label.startswith("A:"):
         ap.error("training uses A's simulator; use --backend a (or auto) or pass --no-train")
     p = E.fill_costs(circuits.BENCHMARKS[args.problem]())
-    name = p.name
-    cfg = {"script": "experiments/integration.py", "problem": name,
-           "decision_ids": [d.id for d in p.decisions], "backend": label, "lam_d": args.lam_d,
-           "steps": steps, "train_lams": TRAIN_LAMS, "train_scales": TRAIN_SCALES, "sweep_lams": SWEEP_LAMS,
+    name = args.out or p.name
+    fl = args.fidelity_loss
+    lams = sweep_lams(fl)
+    cfg = {"script": "experiments/integration.py", "problem": p.name, "out": name,
+           "decision_ids": [d.id for d in p.decisions], "backend": label, "lam_d": args.lam_d, "fidelity_loss": fl,
+           "steps": steps, "train_lams": TRAIN_LAMS, "train_scales": TRAIN_SCALES, "sweep_lams": lams,
            "noise_scales": NOISE_SCALES, "band_rel": BAND_REL, "seed": 0, "git": git_rev(),
            "noise": {str(s): noise_dict(make_noise(s)) for s in NOISE_SCALES}}
     out = {"config": cfg}
@@ -286,15 +291,15 @@ def main():
     # Table and brute force.
     rows = schedule_rows(p, make_noise, simulator)
     tables = {str(s): B.schedule_table(p, make_noise(s), simulator) for s in NOISE_SCALES}
-    flips = {s: B.flip_thresholds(t, args.lam_d) for s, t in tables.items()}
+    flips = {s: B.flip_thresholds(t, args.lam_d, fl) for s, t in tables.items()}
     out.update(table=rows, brute_force={"tables": tables, "flip_thresholds": flips})
     RESULTS.mkdir(exist_ok=True)
     write_json("%s_table" % name, {"config": cfg, "rows": rows})
     (RESULTS / ("%s_table.md" % name)).write_text(table_markdown(rows, cfg))
     print(table_markdown(rows, cfg))
-    for s, fl in flips.items():
+    for s, scale_flips in flips.items():
         print("brute-force flip, s = %s: %s" % (s, ["%.4f (%s)" % (f["lam_a"], "".join(map(str, f["to"])))
-                                                    for f in fl]))
+                                                    for f in scale_flips]))
 
     if not args.no_train:
         import train as train_mod
@@ -304,30 +309,30 @@ def main():
             training[str(s)] = {}
             for lam in TRAIN_LAMS:
                 t0 = time.time()
-                training[str(s)][str(lam)] = train_one(train_mod, p, make_noise(s), lam, args.lam_d, steps)
+                training[str(s)][str(lam)] = train_one(train_mod, p, make_noise(s), lam, args.lam_d, steps, fl)
                 print("train s=%g lam_a=%g: r=%s (%.1fs)" % (s, lam, training[str(s)][str(lam)]["r_final"],
                                                             time.time() - t0))
         plot_training(training, cfg, FIGURES / ("%s_training.png" % name))
 
         sweeps, mismatches = {}, {}
         t0 = time.time()
-        r_by_scale, engines = sweep(train_mod, p, NOISE_SCALES, SWEEP_LAMS, args.lam_d, steps)
+        r_by_scale, engines = sweep(train_mod, p, NOISE_SCALES, lams, args.lam_d, steps, fl)
         sweep_seconds = time.time() - t0
         print("sweep: %d noise scales x %d lam_a via train.sweep_lambda, engine %s (%.1fs)"
-              % (len(NOISE_SCALES), len(SWEEP_LAMS), sorted(set(engines.values())), sweep_seconds))
+              % (len(NOISE_SCALES), len(lams), sorted(set(engines.values())), sweep_seconds))
         rounding_mismatches = {}
         for s in NOISE_SCALES:
             r_final = r_by_scale[str(s)]
             rounded = [E.round_decisions(r) for r in r_final]
-            decoded = decode_sweep(p, make_noise(s), simulator, tables[str(s)], SWEEP_LAMS, r_final, args.lam_d)
+            decoded = decode_sweep(p, make_noise(s), simulator, tables[str(s)], lams, r_final, args.lam_d, fl)
             sweeps[str(s)] = {"r_final": r_final.tolist(), "method": "train.sweep_lambda",
                               "engine": engines[str(s)], "sweep_seconds": sweep_seconds, "rounded": rounded,
                               "decoded": [res.d for res in decoded],
                               "decode_evaluations": [res.evaluations for res in decoded]}
-            mismatches[str(s)] = mismatch_report(SWEEP_LAMS, sweeps[str(s)]["decoded"], r_final, tables[str(s)],
-                                                 flips[str(s)], args.lam_d)
-            rounding_mismatches[str(s)] = mismatch_report(SWEEP_LAMS, rounded, r_final, tables[str(s)],
-                                                          flips[str(s)], args.lam_d)
+            mismatches[str(s)] = mismatch_report(lams, sweeps[str(s)]["decoded"], r_final, tables[str(s)],
+                                                 flips[str(s)], args.lam_d, fl)
+            rounding_mismatches[str(s)] = mismatch_report(lams, rounded, r_final, tables[str(s)],
+                                                          flips[str(s)], args.lam_d, fl)
             print("sweep s=%g: decode %d mismatches with brute force (%d outside the band), rounding %d, "
                   "decode evaluations max %d"
                   % (s, len(mismatches[str(s)]), sum(not m["near_threshold"] for m in mismatches[str(s)]),

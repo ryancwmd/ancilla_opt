@@ -10,11 +10,12 @@ force. Writes results/noise_axes.{json,md} and figures/noise_axes_{flips,schedul
 from __future__ import annotations
 
 import argparse
+import json
 import time
 
 import numpy as np
 
-from common import FIGURES, INK, INK2, RESULTS, SEQUENTIAL, SERIES, md_table, write_json
+from common import FIGURES, INK, INK2, RESULTS, SEQUENTIAL, SERIES, add_fidelity_loss, md_table, write_json
 import noise_tables as NT
 
 import baselines as B
@@ -32,11 +33,12 @@ SMALL = 0.01
 BAND = 0.15
 
 
-def cell(name, gate, idle):
+def cell(name, gate, idle, fl):
     rows = NT.table(name, NoiseParams().scaled_axes(gate, idle))
     levels = NT.peak_levels(rows)
-    low, high = NT.best_at_peak(rows, levels[0]), NT.best_at_peak(rows, levels[-1])
-    flips = B.flip_thresholds(rows, NT.LAM_D)
+    low = NT.best_at_peak(rows, levels[0], fidelity_loss=fl)
+    high = NT.best_at_peak(rows, levels[-1], fidelity_loss=fl)
+    flips = B.flip_thresholds(rows, NT.LAM_D, fl)
     return {"gate": gate, "idle": idle,
             "flips": [{"lam_a": f["lam_a"], "from": NT.bits(f["from"]), "to": NT.bits(f["to"])} for f in flips],
             "first_flip": NT.first_flip(flips), "schedule": NT.bits(low["d"]),
@@ -79,28 +81,29 @@ def grid_stats(cells, axis) -> dict:
             "cells_where_freeing_raises_F": sum(c["F_low_peak"] > c["F_hold"] + 1e-12 for c in cells)}
 
 
-def small_noise_slopes(name) -> dict:
+def small_noise_slopes(name, fl) -> dict:
     """d(first flip)/d(scale) next to zero noise, for each noise source alone."""
-    zero = cell(name, 0.0, 0.0)["first_flip"]
+    zero = cell(name, 0.0, 0.0, fl)["first_flip"]
     return {"noiseless_flip": zero,
-            "per_gate_scale": (cell(name, SMALL, 0.0)["first_flip"] - zero) / SMALL,
-            "per_idle_scale": (cell(name, 0.0, SMALL)["first_flip"] - zero) / SMALL}
+            "per_gate_scale": (cell(name, SMALL, 0.0, fl)["first_flip"] - zero) / SMALL,
+            "per_idle_scale": (cell(name, 0.0, SMALL, fl)["first_flip"] - zero) / SMALL}
 
 
-def train_check(name, gate, idle, steps) -> dict:
+def train_check(name, gate, idle, steps, fl) -> dict:
     noise = NoiseParams().scaled_axes(gate, idle)
     p, rows = NT.problem(name), NT.table(name, noise)
-    flips = B.flip_thresholds(rows, NT.LAM_D)
+    flips = B.flip_thresholds(rows, NT.LAM_D, fl)
     anchors = [f["lam_a"] for f in flips if f["lam_a"] > 0] or [NT.LAM_D]
     lams = np.geomspace(min(anchors) / 4, max(anchors) * 4, 21)
     engine = sim.Exact(p, noise, fids=[row["fidelity"] for row in rows])
-    res = T.train_batch(p, noise, lams, lam_d=NT.LAM_D, steps=steps, method="v1", engine=engine)
+    res = T.train_batch(p, noise, lams, lam_d=NT.LAM_D, steps=steps, method="v1", engine=engine,
+                        fidelity_loss=fl)
     index = {tuple(row["d"]): row for row in rows}
     depth0 = rows[0]["depth"]
     excess, outside = [], 0
     for lam, r in zip(lams, res["r"]):
-        J = B.objective(index[E.round_decisions(r)], depth0, lam, NT.LAM_D)
-        excess.append(J - B.argmin_table(rows, lam, NT.LAM_D)["J"])
+        J = B.objective(index[E.round_decisions(r)], depth0, lam, NT.LAM_D, fl)
+        excess.append(J - B.argmin_table(rows, lam, NT.LAM_D, fl)["J"])
         outside += excess[-1] > 1e-12 and not any(abs(lam - f["lam_a"]) <= BAND * f["lam_a"] for f in flips)
     return {"gate": gate, "idle": idle, "runs": len(lams), "optimal": int(sum(x <= 1e-12 for x in excess)),
             "misses_outside_band": int(outside), "max_excess_J": float(max(excess))}
@@ -154,10 +157,14 @@ def plot_flips(out, path):
     cmap = LinearSegmentedColormap.from_list("blue", SEQUENTIAL)
     axis = out["config"]["axis"]
     for ax, name in panels:
-        im = heatmap(ax, grid_of(out["benchmarks"][name]["cells"], axis, "first_flip").astype(float), axis, cmap)
+        cells = out["benchmarks"][name]["cells"]
+        im = heatmap(ax, grid_of(cells, axis, "first_flip").astype(float), axis, cmap)
+        ax.contour(grid_of(cells, axis, "F_hold").astype(float), levels=[NT.USABLE_FIDELITY], colors=INK,
+                   linewidths=1.2, linestyles="--")
         ax.set_title(name, color=INK, fontsize=10)
         fig.colorbar(im, ax=ax, shrink=0.8, label="first flip lam_a (loss per ancilla)")
-    finish(plt, fig, out, "Exact first flip point over gate error x idle decay", path)
+    finish(plt, fig, out, "Exact first flip point over gate error x idle decay (%s); dashed: hold-all F = %g"
+           % ("-log F" if out["config"].get("fidelity_loss") == "-logF" else "1 - F", NT.USABLE_FIDELITY), path)
 
 
 def plot_schedules(out, path):
@@ -249,20 +256,29 @@ def main():
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--steps", type=int, default=300)
     ap.add_argument("--out", default="noise_axes")
+    ap.add_argument("--replot", action="store_true", help="redraw the figures from results/<out>.json")
+    add_fidelity_loss(ap)
     args = ap.parse_args()
+    if args.replot:
+        out = json.loads((RESULTS / ("%s.json" % args.out)).read_text(encoding="utf-8"))
+        plot_flips(out, FIGURES / ("%s_flips.png" % args.out))
+        plot_schedules(out, FIGURES / ("%s_schedules.png" % args.out))
+        return
     t0 = time.time()
     axis = QUICK_AXIS if args.quick else FULL_AXIS
     names = QUICK_BENCHMARKS if args.quick else NT.BENCHMARKS
     points = QUICK_TRAIN_POINTS if args.quick else TRAIN_POINTS
     config = NT.base_config("experiments/noise_axes.py", args.quick)
-    config.update(axis=list(axis), train_points=[list(p) for p in points], steps=args.steps)
+    config.update(axis=list(axis), train_points=[list(p) for p in points], steps=args.steps,
+                  fidelity_loss=args.fidelity_loss)
+    fl = args.fidelity_loss
     out = {"config": config, "benchmarks": {}}
     for name in names:
         t1 = time.time()
-        cells = [cell(name, g, i) for g in axis for i in axis]
+        cells = [cell(name, g, i, fl) for g in axis for i in axis]
         out["benchmarks"][name] = {"cells": cells, "stats": grid_stats(cells, axis),
-                                   "slopes": small_noise_slopes(name),
-                                   "training": [train_check(name, g, i, args.steps) for g, i in points]}
+                                   "slopes": small_noise_slopes(name, fl),
+                                   "training": [train_check(name, g, i, args.steps, fl) for g, i in points]}
         print("%s done (%.0fs)" % (name, time.time() - t1), flush=True)
     out["seconds"] = time.time() - t0
     write_json(args.out, out)

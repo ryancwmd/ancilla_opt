@@ -29,8 +29,8 @@ from concurrent.futures import ProcessPoolExecutor
 
 import numpy as np
 
-from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, SERIES, circuits, get_backend, git_rev,
-                    md_table, noise_dict, style_axes, write_json)
+from common import (FIGURES, INK, INK2, MARKERS, NOISE_SCALES, RESULTS, SERIES, add_fidelity_loss, circuits, get_backend,
+                    git_rev, md_table, noise_dict, style_axes, write_json)
 
 import problem as P
 import search as S
@@ -52,14 +52,14 @@ def builders() -> dict:
     return {**circuits.BENCHMARKS, **circuits.LARGE_BENCHMARKS}
 
 
-def method_row(store, res: S.SearchResult, lam, lam_d, extra=None) -> dict:
-    row = S.Objective(store, lam, lam_d).row(res.d)
+def method_row(store, res: S.SearchResult, lam, lam_d, fl, extra=None) -> dict:
+    row = S.Objective(store, lam, lam_d, fl).row(res.d)
     return {"d": list(res.d), "J": res.J, "evaluations": res.evaluations, "seconds": res.seconds,
             "peak_ancillas": row["peak_ancillas"], "fidelity": row["fidelity"], "depth": row["depth"],
             **(extra or {})}
 
 
-def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
+def run_task(name, s, lams, steps, lam_d, exact_max, samples, fl) -> dict:
     make_noise, simulator, label = get_backend("a")
     p = builders()[name]()
     noise = make_noise(s)
@@ -75,7 +75,8 @@ def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
     method = T.resolve_method(p, "auto", steps, len(lams))
     engine = sim.Exact(p, noise, fids=store.fidelities()) if method == "v1" else None
     t0 = time.time()
-    res = T.train_batch(p, noise, lams, lam_d=lam_d, steps=steps, method=method, engine=engine)
+    res = T.train_batch(p, noise, lams, lam_d=lam_d, steps=steps, method=method, engine=engine,
+                        fidelity_loss=fl)
     train_seconds = (time.time() - t0) / len(lams)
     rng = np.random.default_rng(0)
     for _ in range(CALIBRATION):
@@ -85,24 +86,27 @@ def run_task(name, s, lams, steps, lam_d, exact_max, samples) -> dict:
     rec.update(engine=method, steps=steps, train_seconds_per_run=train_seconds, eval_seconds_median=t_eval,
                train_eval_equivalents=train_equiv, runs=[])
     for lam, r in zip(lams, res["r"]):
-        dec = S.decode(p, r, noise, lam, lam_d, samples=samples, seed=0, store=store)
+        dec = S.decode(p, r, noise, lam, lam_d, samples=samples, seed=0, store=store, fidelity_loss=fl)
         rounded = S.SearchResult(tuple(dec.info["rounded_d"]), dec.info["rounded_J"], 1, 0.0)
         budget = min(2 ** N, dec.evaluations + int(math.ceil(train_equiv)))
         methods = {
-            "rounding": method_row(store, rounded, lam, lam_d),
-            "decode": method_row(store, dec, lam, lam_d, {"pipeline_seconds": dec.seconds + train_seconds,
+            "rounding": method_row(store, rounded, lam, lam_d, fl),
+            "decode": method_row(store, dec, lam, lam_d, fl, {"pipeline_seconds": dec.seconds + train_seconds,
                                                           "pipeline_eval_equivalents": dec.evaluations + train_equiv,
                                                           "start_d": dec.info["start_d"]}),
-            "greedy": method_row(store, S.greedy(p, noise, lam, lam_d, store=store), lam, lam_d),
+            "greedy": method_row(store, S.greedy(p, noise, lam, lam_d, store=store, fidelity_loss=fl), lam, lam_d, fl),
             "restarts@decode": method_row(store, S.local_search_restarts(p, noise, lam, lam_d, k=None, seed=1,
-                                                                         budget=dec.evaluations, store=store),
-                                          lam, lam_d, {"budget": dec.evaluations}),
+                                                                         budget=dec.evaluations, store=store,
+                                                                         fidelity_loss=fl),
+                                          lam, lam_d, fl, {"budget": dec.evaluations}),
             "restarts@pipeline": method_row(store, S.local_search_restarts(p, noise, lam, lam_d, k=None, seed=2,
-                                                                           budget=budget, store=store),
-                                            lam, lam_d, {"budget": budget}),
+                                                                           budget=budget, store=store,
+                                                                           fidelity_loss=fl),
+                                            lam, lam_d, fl, {"budget": budget}),
         }
         if exact:
-            methods["exhaustive"] = method_row(store, S.exhaustive(p, noise, lam, lam_d, store=store), lam, lam_d)
+            methods["exhaustive"] = method_row(store, S.exhaustive(p, noise, lam, lam_d, store=store, fidelity_loss=fl), lam,
+                                               lam_d, fl)
             ref_row, ref_kind = methods["exhaustive"], "exhaustive"
         else:
             ref_row, ref_kind = min(methods.values(), key=lambda m: m["J"]), "best found"
@@ -223,9 +227,9 @@ def caption(out) -> str:
     c = out["config"]
     n = c["noise"]
     return ("Noise at s = 1: p1 = %g, p2 = %g, p3 = 1-(1-p2)^6, t_layer = %g µs, T1 = %s µs, T2 = %s µs; s scales error "
-            "rates by s and T1, T2 by 1/s. lam_d = %g. Training: %d Adam steps from z = 0, lr 0.1, beta 2 -> 20; "
-            "decode K = %d." % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], c["lam_d"], c["steps"],
-                                c["decode_samples"]))
+            "rates by s and T1, T2 by 1/s. lam_d = %g, fidelity term %s. Training: %d Adam steps from z = 0, lr 0.1, beta 2 -> 20; "
+            "decode K = %d." % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], c["lam_d"],
+                                c.get("fidelity_loss", "1-F"), c["steps"], c["decode_samples"]))
 
 
 def bits(d) -> str:
@@ -288,14 +292,17 @@ def main():
     ap.add_argument("--exact-max", type=int, default=EXACT_MAX)
     ap.add_argument("--samples", type=int, default=S.DEFAULT_SAMPLES)
     ap.add_argument("--out", default="beyond_brute_force")
+    ap.add_argument("--lams", type=float, nargs="+", default=list(LAMS))
+    add_fidelity_loss(ap)
     args = ap.parse_args()
     names = QUICK["names"] if args.quick else tuple(circuits.LARGE_BENCHMARKS)
     scales = QUICK["scales"] if args.quick else NOISE_SCALES
-    lams = QUICK["lams"] if args.quick else LAMS
+    lams = QUICK["lams"] if args.quick else tuple(args.lams)
     steps = QUICK["steps"] if args.quick else args.steps
     make_noise, _, label = get_backend("a")
     out = {"config": {"script": "experiments/beyond_brute_force.py", "quick": args.quick, "benchmarks": list(names),
                       "scales": list(scales), "lams": list(lams), "steps": steps, "lam_d": args.lam_d,
+                      "fidelity_loss": args.fidelity_loss,
                       "exact_max": args.exact_max, "decode_samples": args.samples, "jobs": args.jobs,
                       "backend": label, "noise": noise_dict(make_noise(1.0)), "git": git_rev()},
            "benchmarks": {}}
@@ -307,7 +314,8 @@ def main():
     tasks = [(n, s) for n in names for s in scales]
     recs = {}
     with ProcessPoolExecutor(max_workers=args.jobs) as pool:
-        futs = {pool.submit(run_task, n, s, lams, steps, args.lam_d, args.exact_max, args.samples): (n, s)
+        futs = {pool.submit(run_task, n, s, lams, steps, args.lam_d, args.exact_max, args.samples,
+                           args.fidelity_loss): (n, s)
                 for n, s in tasks}
         for f in futs:
             n, s = futs[f]
