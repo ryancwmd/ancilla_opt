@@ -51,8 +51,9 @@ def style_axes(ax):
 def noise_caption(cfg) -> str:
     n = cfg["noise"][str(1.0)]
     return ("Noise at s = 1: p1 = %g, p2 = %g, p3 = 1-(1-p2)^6, t_layer = %g µs, T1 = %g µs, T2 = %g µs; "
-            "s scales error rates by s and T1, T2 by 1/s. lam_d = %g. %s"
-            % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], cfg["lam_d"], cfg["backend"]))
+            "s scales error rates by s and T1, T2 by 1/s. lam_d = %g, fidelity term %s. %s"
+            % (n["p1"], n["p2"], n["t_layer_us"], n["T1_us"], n["T2_us"], cfg["lam_d"],
+               "-log F" if cfg.get("fidelity_loss") == "-logF" else "1 - F", cfg["backend"]))
 
 
 def have_a() -> bool:
@@ -127,6 +128,23 @@ def write_json(name: str, obj, indent: int | None = 1) -> pathlib.Path:
     seps = (",", ":") if indent is None else None
     path.write_text(json.dumps(_jsonable(obj), indent=indent, separators=seps))
     return path
+
+
+FIDELITY_LOSSES = ("1-F", "-logF")
+
+
+SWEEP_TOP = {"1-F": 0.3, "-logF": 1.0}
+
+
+def sweep_lams(fidelity_loss: str = "1-F") -> tuple:
+    """21 log-spaced lam_a from 0.01 to a top that brackets every benchmark's flip points under that loss."""
+    import numpy as np
+    return tuple(float(x) for x in np.logspace(np.log10(0.01), np.log10(SWEEP_TOP[fidelity_loss]), 21))
+
+
+def add_fidelity_loss(ap):
+    """--fidelity-loss: the fidelity term of the training loss and of the exact objective J."""
+    ap.add_argument("--fidelity-loss", default="1-F", choices=FIDELITY_LOSSES)
 
 
 def md_table(header, rows) -> str:

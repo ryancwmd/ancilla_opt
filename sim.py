@@ -799,11 +799,11 @@ def schedule_weights(r):
     return jnp.prod(D * r[None, :] + (1 - D) * (1 - r[None, :]), axis=1)
 
 
-def _check_exact(problem):
+def _check_exact(problem, max_decisions: int = MAX_EXACT_DECISIONS):
     N = len(problem.decisions)
-    if N > MAX_EXACT_DECISIONS:
+    if N > max_decisions:
         raise ValueError("exact enumeration runs 2^N schedules; N = %d is over the limit %d"
-                         % (N, MAX_EXACT_DECISIONS))
+                         % (N, max_decisions))
     return N
 
 
@@ -821,14 +821,15 @@ def simulate_mixture_exact(problem: Problem, r, noise: NoiseParams | None = None
 
 @functools.lru_cache(maxsize=256)
 def _schedule_fidelities(problem: Problem, noise: NoiseParams, barrier: bool):
-    N = _check_exact(problem)
+    N = len(problem.decisions)
     cut = fidelity_split(problem, barrier)
     if cut is not None:
         return _meet_in_the_middle(problem, noise, plan(problem, False), cut)
     return np.array([discrete_fidelity(problem, d, noise, barrier) for d in all_schedules(N)])
 
 
-def schedule_fidelities(problem: Problem, noise: NoiseParams | None = None, barrier: bool = False):
+def schedule_fidelities(problem: Problem, noise: NoiseParams | None = None, barrier: bool = False,
+                        max_decisions: int = MAX_EXACT_DECISIONS):
     """F_d for every d in all_schedules order (numpy array, cached). The v1
     soft fidelity is linear in these: F(r) = sum_d w(d) F_d.
 
@@ -836,8 +837,9 @@ def schedule_fidelities(problem: Problem, noise: NoiseParams | None = None, barr
     which matches discrete_fidelity; each side costs 2^(decisions on that side)
     partial runs, about 2^(N/2) when the plan splits evenly. With barrier=True,
     or when a side's states would exceed EXACT_STATE_BYTES, each schedule is
-    simulated on its own."""
+    simulated on its own. Raises ValueError above max_decisions."""
     noise = NoiseParams.none() if noise is None else noise
+    _check_exact(problem, max_decisions)
     return _schedule_fidelities(problem, noise, bool(barrier))
 
 

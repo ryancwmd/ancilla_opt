@@ -572,3 +572,33 @@ s = 0.5 between 0.065 and 0.077; s = 1 and 2 between 0.077 and 0.091, consistent
   address these.
 - **Changes for the other agent** (`loss.py`, not edited here): an exact or pairwise depth term in place of
   λd·Σ rᵢΔᵢ would remove the 22 noisy near-threshold "frees more" misses.
+
+## [R] Final report under -log F (2026-12-15)
+
+**Built.**
+- `--fidelity-loss` (default `1-F`) and `--out` on `integration.py`, `landscape.py`, `robustness.py`,
+  `sensitivity.py`, `noise_axes.py` and `beyond_brute_force.py`; `search.py`'s objective and searches take
+  `fidelity_loss`. Under `-logF` the λa sweep runs to 1.0 (`common.sweep_lams`), since flip points are higher.
+- `website/build_report.py` fills `website/report_source.html` from the `*_logF` results, `scaling`,
+  `log_fidelity`, `noise_aware`, `benchmarks` and Reqomp results, and inlines the figures into
+  `website/report.html`.
+- `sim.schedule_fidelities` and `baselines.schedule_table` take `max_decisions` (default 12), so
+  `experiments/scaling.py` can time brute force up to 20 decisions. It saves `results/<out>.json` after every
+  circuit.
+
+**Results under -log F.**
+- Integration: decode and rounding match brute force at 168/168 sweep points on toy and bench2.
+- Robustness: where hold-all F ≥ 0.1, decode is optimal in 99.3% of runs (rounding 96.0%). The remaining misses
+  are on chain6 and chain10 at s = 2 (hold-all F 0.065 and 0.027).
+- Beyond brute force: trained + decode reaches the reference J in 108/112 settings, greedy in 48/112. The 4
+  misses all have F ≤ 0.049. overlap13's v2 training takes about 64 min per 100-step run (two groups of 5).
+- Scaling: v2 training overtakes brute force on chains between 16 and 20 decisions (63 s vs 18 s at 16, 85 s vs
+  287 s at 20). At 20 most of brute force's time is the per-schedule peak and depth. A single group of 5
+  (overlapYZY, N = 8) still takes 383 s against 0.7 s for brute force.
+
+**What did not work.**
+- **-log F trains less reliably near the fidelity floor.** On the noise-axes grid, training is optimal in 286/294
+  runs where hold-all F ≥ 0.1 but 362/462 below it, against 471/483 below it under 1 - F.
+- **Brute force on overlap15 at full scaling size was stopped for low system memory.** Its states are too large
+  for meet-in-the-middle, so it scores 2^15 schedules one by one (about 37 min). Run it alone with
+  `experiments/scaling.py --large overlap15`.
