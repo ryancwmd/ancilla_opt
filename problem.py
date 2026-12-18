@@ -344,7 +344,7 @@ def _check_d(problem: Problem, d) -> Tuple[int, ...]:
     return d
 
 
-def _tagged_schedule(problem: Problem, d) -> List[Tuple[Gate, int]]:
+def tagged_schedule(problem: Problem, d) -> List[Tuple[Gate, int]]:
     """Discrete schedule as (gate, anchor_step) pairs. anchor_step is the base
     step whose live intervals the gate belongs to: the base gate's own index, or
     free_after for an inserted uncompute, recompute_before for a recompute.
@@ -373,7 +373,7 @@ def _tagged_schedule(problem: Problem, d) -> List[Tuple[Gate, int]]:
 def build_schedule(problem: Problem, d) -> List[Gate]:
     """Discrete gate list (logical qubits) for decision vector d: both blocks
     of every decision with d_i = 1 are inserted."""
-    return [g for g, _ in _tagged_schedule(problem, d)]
+    return [g for g, _ in tagged_schedule(problem, d)]
 
 
 def ancilla_intervals(problem: Problem, d) -> List[Interval]:
@@ -436,7 +436,7 @@ def physical_schedule(problem: Problem, d) -> List[Gate]:
         raise ValueError("ancilla %d is touched at base step %d, outside its live intervals %r"
                          % (q, t, by_anc[q]))
 
-    return [(name, tuple(phys_of(q, t) for q in qs)) for (name, qs), t in _tagged_schedule(problem, d)]
+    return [(name, tuple(phys_of(q, t) for q in qs)) for (name, qs), t in tagged_schedule(problem, d)]
 
 
 def layers(gates: Sequence[Gate]) -> List[List[int]]:
