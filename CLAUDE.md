@@ -57,6 +57,8 @@ benchmarks, three experiment scripts and the Reqomp adapter. `uv run pytest`: 21
   - `experiments/scaling.py` brute-forces up to `--brute-max` (20) decisions; `--large <name>` adds a
     `LARGE_BENCHMARKS` circuit. `scaling.py`, `sensitivity.py`, `noise_axes.py` and `landscape.py` take
     `--replot`.
+  - `experiments/demo_schedules.py` draws the report's before/after figures (`figures/demo_<name>.png`) from the
+    trained schedules saved in `results/robustness_logF.json`.
 
 ## Module quick reference
 
